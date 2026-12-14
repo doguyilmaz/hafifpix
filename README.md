@@ -167,7 +167,8 @@ Sources/
 Run `node site/build.mjs` with Node.js 22 or later to generate the English and
 Turkish pages in `dist/site`. Cloudflare Pages serves that directory. The
 [CC0 balloon photograph](https://commons.wikimedia.org/wiki/File:Hot_air_balloon_on_blue_sky_(Unsplash).jpg)
-is compared with a copy made using `hafif --convert webp --quality 80`.
+is compared with two optional lossy outputs from `hafif --profile smallest`
+(JPEG) and `hafif --profile web` (WebP). New installations default to Safe.
 
 ## Languages
 

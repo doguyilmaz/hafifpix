@@ -1,0 +1,68 @@
+<svg class="valley" viewBox="0 0 1600 356" width="1600" height="356" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <linearGradient id="ridge" x2="0" y2="1">
+      <stop stop-color="var(--hill)"/>
+      <stop offset="1" stop-color="var(--foot)"/>
+    </linearGradient>
+    <linearGradient id="sail">
+      <stop stop-color="#bf4354"/>
+      <stop offset=".5" stop-color="#ff7144"/>
+      <stop offset="1" stop-color="#ffba56"/>
+    </linearGradient>
+    <g id="balloon">
+      <path fill="none" stroke="#573737" stroke-width="1.3" d="m-9-18 4 13h10l4-13"/>
+      <path fill="#784343" d="M-6-6H6L4 0h-8z"/>
+      <path fill="url(#sail)" d="M-8-16Q-40-48-40-68a40 38 0 1 1 80 0q0 20-32 52Z"/>
+      <path fill="#fff3c0" d="M0-106Q-38-89-6-16H-9Q-57-92 0-106Q57-92 9-16H6Q38-89 0-106"/>
+      <path fill="#511c39" opacity=".18" d="M-8-16Q-40-48-40-68a40 38 0 0 1 40-38Q-39-52 18-27L8-16Z"/>
+      <path stroke="#3e2f48" stroke-width="3" d="M-9-16H9"/>
+    </g>
+    <path id="fir" d="M0 0h-2v-7l-11 2 7-13-5 2 7-14-4 2 8-22 8 22-4-2 7 14-5-2 7 13-11-2v7Z"/>
+    <g id="pines">
+      <use href="#fir" transform="translate(0 0) scale(.75)"/>
+      <use href="#fir" transform="translate(18 0) scale(1.1)"/>
+      <use href="#fir" transform="translate(31 -2) scale(.7)"/>
+      <use href="#fir" transform="translate(52 -8) scale(1.7)"/>
+      <use href="#fir" transform="translate(72 -4) scale(.8)"/>
+      <use href="#fir" transform="translate(85 -3) scale(1.2)"/>
+    </g>
+    <path id="bird" d="M0 0q7-2 13 5 3-9 14-11Q17-2 14 8 7 1 0 0"/>
+    <path id="cloud" d="M0 0q15-10 63-12 12-13 31-10 37-49 80-12 25-6 44 15 24-4 43 10Q313-8 339 0Z"/>
+  </defs>
+  <g fill="var(--cloud)">
+    <use href="#cloud" transform="translate(-100 62) scale(1.32 .86)"/>
+    <use href="#cloud" transform="translate(373 161) scale(.86 .45)"/>
+    <use href="#cloud" transform="translate(803 140) scale(-1.2 .76)"/>
+    <use href="#cloud" transform="translate(1314 102) scale(1.48 1.22)"/>
+  </g>
+  <g fill="var(--bird)">
+    <use href="#bird" transform="translate(370 105) scale(.74)"/>
+    <use href="#bird" transform="translate(405 87) scale(.52)"/>
+    <use href="#bird" transform="translate(386 80) scale(.38)"/>
+    <use href="#bird" transform="translate(1340 134) scale(-.65 .65)"/>
+    <use href="#bird" transform="translate(1370 149) scale(-.42 .42)"/>
+  </g>
+  <circle cx="562" cy="212" r="77" fill="var(--sun)" opacity=".22"/>
+  <circle cx="562" cy="212" r="56" fill="var(--sun)"/>
+  <path fill="var(--far)" d="M0 124 102 97l42 12 27-9 109 62 46 6 62 22 50-24 46 10 80 37 90-32 26-21 45 12 94-37 20 3 23-8 117 57 56-20 47 11 53-8 45 19 157-89 47 13 41-26 39 5 136-69V356H0Z"/>
+  <path fill="var(--mid)" d="M0 54 67 84l40 10 28 29 28 5 97 50 64 16 62 31 74-29 33 4 68 27 117-25 31 2 51-17 94 19 66-28 96 24 28-3 104-30 112 27 79-26 21 5 159-66 50 5 101-22v264H0Z"/>
+  <path fill="url(#ridge)" d="M0 94q98 17 165 71l37 11 95 44 130 37 179-8 72-12 108-27 94 18 53-12 83 20 116-19 46-12 82-50 63-15 30-17 26-4 74-45 54 6 93-41v317H0Z"/>
+  <path fill="var(--lake)" d="M246 236q316-15 639 4l-195 6 128 6-82 8 180 13-470 45Z"/>
+  <path fill="var(--sun)" opacity=".68" d="m476 234 172 1-108 2Zm37 10 129-3-62-2Zm-24 3 75-2 55 2-94 2Zm82 5 136 2-133 1-83-3Z"/>
+  <path fill="var(--foot)" d="M0 165q93 8 221 62l110 7 148 26-107 7 248 19 121-13 104-19 142-9 149-30 86 13 110-36 73-7 68-47 127-27v245H0Z"/>
+  <path fill="var(--deep)" d="M0 220q102-4 209 34l65 6 47 22 67 5 56 12 235 7q102-35 263-32l69-19 99 3 141-36 74 13q102-10 131-35 74-26 144-30v186H0Z"/>
+  <g fill="var(--deep)">
+    <use href="#pines" transform="translate(90 239) scale(-1.23 1.23)"/>
+    <use href="#pines" transform="translate(158 252) scale(-.83 .83)"/>
+    <use href="#pines" transform="translate(229 269) scale(-.61 .61)"/>
+    <use href="#pines" transform="translate(316 295) scale(-.42 .42)"/>
+    <use href="#pines" transform="translate(1414 224) scale(1.2)"/>
+    <use href="#pines" transform="translate(1518 194) scale(1.55)"/>
+    <use href="#pines" transform="translate(1346 238) scale(.82)"/>
+    <use href="#pines" transform="translate(1160 258) scale(.51)"/>
+  </g>
+  <g class="drift"><use href="#balloon" transform="translate(655 129) scale(.8)"/></g>
+  <use href="#balloon" transform="translate(733 183) scale(.29)" opacity=".78"/>
+  <use href="#balloon" transform="translate(173 158) scale(.38)" opacity=".9"/>
+  <use href="#balloon" transform="translate(1537 86) scale(.42)"/>
+</svg>
