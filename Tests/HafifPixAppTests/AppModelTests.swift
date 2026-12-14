@@ -107,22 +107,30 @@ struct AppModelTests {
         let folder = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try fm.createDirectory(at: folder, withIntermediateDirectories: false)
         defer { try? fm.removeItem(at: folder) }
-        for i in 0..<100 {
-            try Data("<svg><!-- extra --><rect/></svg>".utf8).write(to: folder.appendingPathComponent("\(i).svg"))
+        let finished = folder.appendingPathComponent("finished.svg")
+        let queued = folder.appendingPathComponent("queued.svg")
+        let image = Data("<svg><!-- extra --><rect/></svg>".utf8)
+        try image.write(to: finished)
+        try image.write(to: queued)
+        let model = AppModel(settings: OptimizationSettings())
+        model.add(urls: [finished])
+        try await waitForIdle(model)
+        try #require(model.totals.copied == 1)
+
+        model.togglePause()
+        model.add(urls: [queued])
+        let deadline = ContinuousClock.now + .seconds(10)
+        while model.scanCount > 0 && .now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
         }
-        var settings = OptimizationSettings()
-        settings.maxConcurrentJobs = 1
-        let model = AppModel(settings: settings)
-        model.add(urls: [folder])
-        while model.scanCount > 0 { await Task.yield() }
-        let active = model.totals.active
-        try #require(active > 0)
+        try #require(model.totals.active == 1)
         model.clear()
-        #expect(model.entries.count == active)
+        #expect(model.entries.map { $0.url } == [queued])
         #expect(model.isBusy)
         model.cancel()
         try await waitForIdle(model)
-        #expect(model.totals.cancelled + model.totals.copied == active)
+        #expect(model.totals.cancelled == 1)
+        #expect(model.totals.copied == 0)
         model.clear()
         #expect(model.entries.isEmpty)
         await model.shutdown()
