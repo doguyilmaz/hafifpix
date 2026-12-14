@@ -1,0 +1,58 @@
+name: Migrate Sparkle signing to the hub
+on:
+  workflow_dispatch:
+    inputs:
+      recipient:
+        description: GitHub environment public key supplied by tapster
+        required: true
+        type: string
+permissions: {}
+jobs:
+  migrate:
+    if: >-
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check both public keys and seal for the GitHub environment
+        shell: python3 -I {0}
+        env:
+          RECIPIENT: ${{ inputs.recipient }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          import base64, ctypes, ctypes.util, hashlib, os, pathlib
+          def require(valid):
+              if not valid:
+                  raise SystemExit("Check the Sparkle signing key and the hub environment key.")
+          def decode(name):
+              try:
+                  return base64.b64decode(os.environ.pop(name).strip(), validate=True)
+              except ValueError:
+                  raise SystemExit("Invalid key encoding.") from None
+
+          sodium = ctypes.CDLL(ctypes.util.find_library("sodium") or "libsodium.so.23")
+          require(sodium.sodium_init() >= 0)
+          recipient = decode("RECIPIENT")
+          require(len(recipient) == 32)
+          raw = decode("SPARKLE_PRIVATE_KEY")
+          public = ctypes.create_string_buffer(32)
+          if len(raw) == 32:
+              require(sodium.crypto_sign_seed_keypair(public, ctypes.create_string_buffer(64), raw) == 0)
+          else:
+              require(len(raw) == 96)
+              require(sodium.crypto_scalarmult_ed25519_base_noclamp(public, raw[:32]) == 0)
+              require(public.raw == raw[64:])
+          require(hashlib.sha256(recipient + public.raw).hexdigest() == "38a5a210061621a26a2b2f1b61e01ce63509e4c11d4c2cc465cdab477be759e6")
+          message = base64.b64encode(raw)
+          sealed = ctypes.create_string_buffer(len(message) + 48)
+          require(sodium.crypto_box_seal(sealed, message, ctypes.c_ulonglong(len(message)), recipient) == 0)
+          pathlib.Path(os.environ["RUNNER_TEMP"], "sparkle.sealed").write_bytes(sealed.raw)
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: sparkle-migration
+          path: ${{ runner.temp }}/sparkle.sealed
+          if-no-files-found: error
+          retention-days: 1
