@@ -57,7 +57,7 @@ jobs:
           codesign --verify --strict dist/HafifPix-*.dmg
 
       - name: Test with packaged engines
-        run: HAFIFPIX_TOOLS_DIR="$PWD/dist/HafifPix.app/Contents/Resources/bin" swift test -c release
+        run: HAFIFPIX_TOOLS_DIR="$PWD/dist/HafifPix.app/Contents/Resources/bin" swift test --build-system native -c release
 
       - name: Notarize and staple
         env:

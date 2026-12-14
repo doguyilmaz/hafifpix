@@ -26,14 +26,14 @@ xcrun xcstringstool compile Localization/HafifPixApp.xcstrings --output-director
 xcrun xcstringstool compile Localization/HafifPixCore.xcstrings --output-directory Sources/HafifPixCore/Resources
 
 echo "==> Building release binaries"
-swift build -c release --product HafifPixApp
-swift build -c release --product hafif
+swift build --build-system native -c release --product HafifPixApp
+swift build --build-system native -c release --product hafif
 
 echo "==> Assembling bundle"
 rm -rf "$APP"
 mkdir -p "$CONTENTS/MacOS" "$BIN_DIR" "$FW_DIR"
 
-RELEASE_DIR="$(swift build -c release --show-bin-path)"
+RELEASE_DIR="$(swift build --build-system native -c release --show-bin-path)"
 cp "$RELEASE_DIR/HafifPixApp" "$CONTENTS/MacOS/HafifPix"
 cp "$RELEASE_DIR/hafif" "$BIN_DIR/hafif"
 # Strip local debug paths before signing either executable.
@@ -47,19 +47,9 @@ done
 cp Resources/Info.plist "$CONTENTS/Info.plist"
 printf 'APPL????' > "$CONTENTS/PkgInfo"
 
-# The app and standalone CLI look up localized resources beside their executables.
-for module in HafifPixApp HafifPixCore; do
-    bundle="$CONTENTS/Resources/HafifPix_$module.bundle"
-    mkdir -p "$bundle"
-    plutil -create xml1 "$bundle/Info.plist"
-    plutil -insert CFBundleDevelopmentRegion -string en "$bundle/Info.plist"
-    for locale in "Sources/$module/Resources/"*.lproj; do
-        dest="$bundle/$(basename "$locale")"
-        mkdir -p "$dest"
-        cp "$locale/$module".strings* "$dest/"
-    done
-done
-ditto "$CONTENTS/Resources/HafifPix_HafifPixCore.bundle" "$BIN_DIR/HafifPix_HafifPixCore.bundle"
+ditto "$RELEASE_DIR/HafifPix_HafifPixApp.bundle" "$CONTENTS/Resources/HafifPix_HafifPixApp.bundle"
+ditto "$RELEASE_DIR/HafifPix_HafifPixCore.bundle" "$CONTENTS/Resources/HafifPix_HafifPixCore.bundle"
+ditto "$RELEASE_DIR/HafifPix_HafifPixCore.bundle" "$BIN_DIR/HafifPix_HafifPixCore.bundle"
 
 # The app itself must declare each localization (marker lproj dirs), or macOS
 # clamps nested bundles to the development language.

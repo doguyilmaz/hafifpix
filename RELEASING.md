@@ -3,7 +3,7 @@
 ## GitHub Actions
 
 1. Add a `## MAJOR.MINOR.PATCH` section to CHANGELOG.md and run `make app`.
-   Run `HAFIFPIX_TOOLS_DIR="$PWD/dist/HafifPix.app/Contents/Resources/bin" swift test -c release`.
+   Run `HAFIFPIX_TOOLS_DIR="$PWD/dist/HafifPix.app/Contents/Resources/bin" swift test --build-system native -c release`.
 2. Run `gh workflow run preflight.yml` and check the result. The release uses
    `MACOS_CERT_P12` (base64), `MACOS_CERT_PASSWORD`, `MACOS_SIGN_IDENTITY`,
    `APPLE_ID`, `APPLE_TEAM_ID`, `NOTARY_PASSWORD`, and `SPARKLE_PRIVATE_KEY`.

@@ -20,7 +20,7 @@ jobs:
       - name: Build and exercise packaged engines
         run: make app
       - name: Test with packaged engines
-        run: HAFIFPIX_TOOLS_DIR="$PWD/dist/HafifPix.app/Contents/Resources/bin" swift test -c release
+        run: HAFIFPIX_TOOLS_DIR="$PWD/dist/HafifPix.app/Contents/Resources/bin" swift test --build-system native -c release
 
   package:
     runs-on: macos-26
@@ -37,7 +37,7 @@ jobs:
           retention-days: 1
           compression-level: 0
       - name: Test with packaged engines
-        run: HAFIFPIX_TOOLS_DIR="$PWD/dist/HafifPix.app/Contents/Resources/bin" swift test -c release
+        run: HAFIFPIX_TOOLS_DIR="$PWD/dist/HafifPix.app/Contents/Resources/bin" swift test --build-system native -c release
 
   macos-15:
     needs: package
@@ -59,4 +59,4 @@ jobs:
       - name: Test with packaged engines
         run: |
           make strings
-          swift test -c release
+          swift test --build-system native -c release

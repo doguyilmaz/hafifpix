@@ -4,10 +4,10 @@ VERSION := $(shell /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString'
 .PHONY: build test app run install install-cli strings dmg appcast release tap metrics clean
 
 build: strings
-	swift build
+	swift build --build-system native
 
 test: strings
-	swift test
+	swift test --build-system native
 
 app:
 	bash scripts/build-app.sh
