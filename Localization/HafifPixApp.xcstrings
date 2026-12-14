@@ -1231,7 +1231,7 @@
       "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选取文件夹…" } }
     } },
     "No failed files" : { "localizations" : {
-      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Başarısız dosya yok" } },
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Hata veya uyarı yok" } },
       "de" : { "stringUnit" : { "state" : "translated", "value" : "Keine fehlgeschlagenen Dateien" } },
       "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucun fichier en échec" } },
       "es" : { "stringUnit" : { "state" : "translated", "value" : "No hay archivos fallidos" } },
@@ -1350,13 +1350,45 @@
       "ja" : { "stringUnit" : { "state" : "translated", "value" : "ファイルを検索" } },
       "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "查找文件" } }
     } },
-    "No matching files" : { "localizations" : {
-      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Eşleşen dosya yok" } },
-      "de" : { "stringUnit" : { "state" : "translated", "value" : "Keine passenden Dateien" } },
-      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucun fichier correspondant" } },
-      "es" : { "stringUnit" : { "state" : "translated", "value" : "No hay archivos coincidentes" } },
-      "ja" : { "stringUnit" : { "state" : "translated", "value" : "一致するファイルがありません" } },
-      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有匹配的文件" } }
+    "No results for “%@”" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "“%@” için sonuç bulunamadı" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Keine Treffer für „%@“" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucun résultat pour « %@ »" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Sin resultados para «%@»" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "「%@」の検索結果はありません" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有找到与“%@”匹配的结果" } }
+    } },
+    "Try part of a filename or a file extension." : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Dosya adının bir bölümünü veya uzantısını deneyin." } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Suche nach einem Teil des Dateinamens oder der Dateiendung." } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Essayez une partie du nom de fichier ou une extension." } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Prueba con parte del nombre o con la extensión del archivo." } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "ファイル名の一部や拡張子で検索してみてください。" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请尝试输入部分文件名或文件扩展名。" } }
+    } },
+    "Only files with errors or warnings are included." : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Yalnızca hata veya uyarı içeren dosyalarda arama yapılıyor." } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Nur Dateien mit Fehlern oder Warnungen werden durchsucht." } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Seuls les fichiers avec des erreurs ou des avertissements sont inclus." } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Solo se buscan archivos con errores o advertencias." } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "エラーまたは警告のあるファイルのみを検索しています。" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅搜索有错误或警告的文件。" } }
+    } },
+    "Clear search" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Aramayı temizle" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Suche löschen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Effacer la recherche" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Borrar búsqueda" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "検索をクリア" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "清除搜索" } }
+    } },
+    "Search all files" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Tüm dosyalarda ara" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Alle Dateien durchsuchen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rechercher dans tous les fichiers" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Buscar en todos los archivos" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "すべてのファイルを検索" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "搜索所有文件" } }
     } },
     "Copy Files" : { "localizations" : {
       "tr" : { "stringUnit" : { "state" : "translated", "value" : "Dosyaları Kopyala" } },

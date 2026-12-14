@@ -32,6 +32,19 @@ struct AppearanceTests {
         #expect(zoomed.maskWidth(at: 1) == 2640)
     }
 
+    @Test func emptyResultsFitLongSearchAndFailureFilter() {
+        _ = NSApplication.shared
+        for (query, failures) in [("", true), ("lake", false), (String(repeating: "wide-name-", count: 50), true)] {
+            let model = AppModel(settings: OptimizationSettings())
+            model.searchText = query
+            model.failuresOnly = failures
+            let host = NSHostingController(rootView: EmptyResultsView().environment(model))
+            let size = host.sizeThatFits(in: CGSize(width: 640, height: 300))
+            #expect(size.width <= 468)
+            #expect(size.height > 0 && size.height <= 200)
+        }
+    }
+
     @Test func resultsTableFitsMinimumWidth() throws {
         _ = NSApplication.shared
         let frame = CGRect(x: 0, y: 0, width: 640, height: 300)

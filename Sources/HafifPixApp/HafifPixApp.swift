@@ -77,7 +77,7 @@ struct HafifPixApp: App {
                     model.clear()
                 }
                 .keyboardShortcut("k")
-                .disabled(model.entries.isEmpty)
+                .disabled(model.visibleCount == model.visibleTotals.active)
             }
         }
 

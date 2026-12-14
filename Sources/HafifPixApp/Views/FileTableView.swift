@@ -115,18 +115,11 @@ struct FileTableView: View {
             .width(min: 110, ideal: 120)
             .customizationID("status")
         }
+        .tableColumnHeaders(displayed.isEmpty ? .hidden : .visible)
         .alternatingRowBackgrounds(displayed.isEmpty ? .disabled : .enabled)
         .overlay {
             if displayed.isEmpty && model.hasFilter {
-                ContentUnavailableView {
-                    Label(model.searchText.isEmpty ? L("No failed files") : L("No matching files"),
-                          systemImage: model.searchText.isEmpty ? "checkmark.circle" : "magnifyingglass")
-                } actions: {
-                    Button(L("Show all files")) {
-                        model.searchText = ""
-                        model.failuresOnly = false
-                    }
-                }
+                EmptyResultsView()
             }
         }
         .contextMenu(forSelectionType: UUID.self) { ids in
@@ -234,6 +227,65 @@ struct FileTableView: View {
         case .reverted: .orange
         default: .secondary
         }
+    }
+}
+
+struct EmptyResultsView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        let searching = !model.searchText.isEmpty
+        VStack(spacing: 14) {
+            Image(systemName: "photo.on.rectangle.angled")
+                .font(.system(size: 36, weight: .medium))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(.tint)
+                .overlay(alignment: .bottomTrailing) {
+                    Image(systemName: searching ? "magnifyingglass.circle.fill" : "checkmark.circle.fill")
+                        .font(.system(size: 23, weight: .semibold))
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, Color.accentColor)
+                        .padding(2)
+                        .background(.background, in: Circle())
+                        .offset(x: 8, y: 6)
+                }
+                .padding(.bottom, 5)
+                .accessibilityHidden(true)
+
+            VStack(spacing: 5) {
+                Text(searching ? L("No results for “\(model.searchText)”") : L("No failed files"))
+                    .font(.title3.weight(.semibold))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                if searching {
+                    Text(model.failuresOnly ? L("Only files with errors or warnings are included.")
+                         : L("Try part of a filename or a file extension."))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+            }
+            .multilineTextAlignment(.center)
+            .accessibilityElement(children: .combine)
+
+            let title = model.failuresOnly
+                ? (searching ? L("Search all files") : L("Show all files"))
+                : L("Clear search")
+            let action = Button(title) {
+                if model.failuresOnly { model.failuresOnly = false }
+                else { model.searchText = "" }
+            }
+            .controlSize(.large)
+            .buttonBorderShape(.capsule)
+            if #available(macOS 26, *), !reduceTransparency, contrast == .standard {
+                action.buttonStyle(.glass)
+            } else {
+                action.buttonStyle(.bordered)
+            }
+        }
+        .frame(maxWidth: 420)
+        .padding(.horizontal, 24)
     }
 }
 

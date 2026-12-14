@@ -33,7 +33,6 @@ struct ContentView: View {
         }
         .onChange(of: model.searchText) { selection.removeAll() }
         .onChange(of: model.failuresOnly) { selection.removeAll() }
-        .onChange(of: model.failuresOnly) { selection.removeAll() }
         .dropDestination(for: URL.self) { urls, _ in
             model.add(urls: urls)
             return true
@@ -105,13 +104,13 @@ struct ContentView: View {
                 }
                 .help(L("Add images or folders (⌘O)"))
 
-                if !model.entries.isEmpty {
+                if model.visibleCount > 0 {
                     Button {
                         model.again()
                     } label: {
                         Label(L("Again"), systemImage: "arrow.clockwise")
                     }
-                    .disabled(model.visibleCount == 0 || model.isBusy)
+                    .disabled(model.isBusy)
                     .help(L("Re-run optimization with current settings (⌘R)"))
 
                     Button {
@@ -120,16 +119,16 @@ struct ContentView: View {
                     } label: {
                         Label(L("Clear"), systemImage: "xmark.circle")
                     }
-                    .disabled(model.entries.count == model.totals.active)
+                    .disabled(model.visibleCount == model.visibleTotals.active)
                     .help(L("Clear the list (⌘K)"))
+                }
 
-                    if model.failuresOnly || model.totals.failed + model.totals.warnings > 0 {
-                        Button { model.failuresOnly.toggle() } label: {
-                            Label(model.failuresOnly ? L("Show all files") : L("Show only failures"),
-                                  systemImage: model.failuresOnly ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
-                        }
-                        .help(model.failuresOnly ? L("Show all files") : L("Show only failures"))
+                if model.failuresOnly || model.totals.failed + model.totals.warnings > 0 {
+                    Button { model.failuresOnly.toggle() } label: {
+                        Label(model.failuresOnly ? L("Show all files") : L("Show only failures"),
+                              systemImage: model.failuresOnly ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
                     }
+                    .help(model.failuresOnly ? L("Show all files") : L("Show only failures"))
                 }
             }
             if #available(macOS 26, *) {
