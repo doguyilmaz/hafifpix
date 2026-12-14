@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 public actor OptimizationEngine {
     public typealias EventHandler = @Sendable (JobEvent) -> Void
@@ -15,7 +16,7 @@ public actor OptimizationEngine {
     private var paths = Set<URL>()
     private var pixels = 0
     private var stopped = false
-    private var paused = false
+    private nonisolated let paused = Atomic<Bool>(false)
     private let cache: RevertCache?
     private let emit: EventHandler
 
@@ -45,13 +46,13 @@ public actor OptimizationEngine {
     }
 
     /// Pausing leaves active encoders and file commits alone. Resume only dispatches queued work.
-    public func setPaused(_ value: Bool) {
-        paused = value
-        if !value { pump() }
+    public nonisolated func setPaused(_ value: Bool) {
+        paused.store(value, ordering: .releasing)
+        if !value { Task { await pump() } }
     }
 
     private func pump() {
-        while !stopped && !paused && head < pending.count {
+        while !stopped && head < pending.count && !paused.load(ordering: .acquiring) {
             let job = pending[head]
             guard running.count < job.settings.effectiveConcurrency, pixels + job.cost <= 32 else { break }
             head += 1

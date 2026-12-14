@@ -491,13 +491,13 @@ extension PipelineTests {
         let second = try fixture.file("b.svg", "<svg><!-- note --><rect/></svg>")
         let jobs = FileCollector.collect(from: [first, second])
         let engine = OptimizationEngine(undo: false) { _ in }
-        await engine.setPaused(true)
+        engine.setPaused(true)
         await engine.enqueue(jobs, settings: OptimizationSettings())
         #expect(await engine.isBusy)
         await engine.cancel([jobs[0].id])
         #expect(await engine.isBusy)
         #expect(try FileManager.default.contentsOfDirectory(atPath: fixture.dir.path).count == 2)
-        await engine.setPaused(false)
+        engine.setPaused(false)
         let deadline = ContinuousClock.now + .seconds(5)
         while await engine.isBusy && ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(5)) }
         await engine.shutdown()

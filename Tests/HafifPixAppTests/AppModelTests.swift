@@ -131,6 +131,7 @@ struct AppModelTests {
         try await waitForIdle(model)
         #expect(model.totals.cancelled == 1)
         #expect(model.totals.copied == 0)
+        #expect(!fm.fileExists(atPath: folder.appendingPathComponent("queued-hafif.svg").path))
         model.clear()
         #expect(model.entries.isEmpty)
         await model.shutdown()

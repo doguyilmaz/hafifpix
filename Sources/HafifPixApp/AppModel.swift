@@ -170,11 +170,7 @@ final class AppModel {
     private(set) var paused = false
     func togglePause() {
         paused.toggle()
-        updateQueue()
-    }
-
-    private func updateQueue() {
-        Task { await engine.setPaused(paused) }
+        engine.setPaused(paused)
     }
 
     var profiles = SavedProfile.load() {
@@ -323,8 +319,7 @@ final class AppModel {
         Task {
             await engine.cancel(pending)
             if paused && ids == nil {
-                paused = false
-                await engine.setPaused(false)
+                togglePause()
             }
         }
     }
