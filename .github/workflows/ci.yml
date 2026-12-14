@@ -9,19 +9,54 @@ on:
       - 'README.md'
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, xcode-27, macos-15]
-    runs-on: ${{ matrix.os }}
+  xcode-27:
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
-      - name: Select Xcode 26 on macOS 15
-        if: matrix.os == 'macos-15'
-        run: echo 'DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer' >> "$GITHUB_ENV"
       - name: Build and exercise packaged engines
         run: make app
       - name: Test with packaged engines
         run: HAFIFPIX_TOOLS_DIR="$PWD/dist/HafifPix.app/Contents/Resources/bin" swift test -c release
+
+  package:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and exercise packaged engines
+        run: make app
+      - name: Archive package for macOS 15
+        run: ditto -c -k --keepParent dist/HafifPix.app dist/package.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-app
+          path: dist/package.zip
+          retention-days: 1
+          compression-level: 0
+      - name: Test with packaged engines
+        run: HAFIFPIX_TOOLS_DIR="$PWD/dist/HafifPix.app/Contents/Resources/bin" swift test -c release
+
+  macos-15:
+    needs: package
+    runs-on: macos-15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      HAFIFPIX_TOOLS_DIR: ${{ github.workspace }}/dist/HafifPix.app/Contents/Resources/bin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-app
+          path: dist
+      - name: Verify and run the packaged CLI
+        run: |
+          ditto -x -k dist/package.zip dist
+          codesign --verify --deep --strict dist/HafifPix.app
+          bash scripts/test-cli.sh "$HAFIFPIX_TOOLS_DIR/hafif"
+      - name: Test with packaged engines
+        run: |
+          make strings
+          swift test -c release

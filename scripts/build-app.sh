@@ -33,8 +33,9 @@ echo "==> Assembling bundle"
 rm -rf "$APP"
 mkdir -p "$CONTENTS/MacOS" "$BIN_DIR" "$FW_DIR"
 
-cp .build/release/HafifPixApp "$CONTENTS/MacOS/HafifPix"
-cp .build/release/hafif "$BIN_DIR/hafif"
+RELEASE_DIR="$(swift build -c release --show-bin-path)"
+cp "$RELEASE_DIR/HafifPixApp" "$CONTENTS/MacOS/HafifPix"
+cp "$RELEASE_DIR/hafif" "$BIN_DIR/hafif"
 # Strip local debug paths before signing either executable.
 for executable in "$CONTENTS/MacOS/HafifPix" "$BIN_DIR/hafif"; do
     xcrun strip -S -x "$executable"
@@ -46,12 +47,19 @@ done
 cp Resources/Info.plist "$CONTENTS/Info.plist"
 printf 'APPL????' > "$CONTENTS/PkgInfo"
 
-# SPM resource bundles (localizations). Bundle.module looks them up relative
-# to the running executable, so the CLI needs the core bundle next to it too.
-RELEASE_DIR=".build/arm64-apple-macosx/release"
-ditto "$RELEASE_DIR/HafifPix_HafifPixApp.bundle" "$CONTENTS/Resources/HafifPix_HafifPixApp.bundle"
-ditto "$RELEASE_DIR/HafifPix_HafifPixCore.bundle" "$CONTENTS/Resources/HafifPix_HafifPixCore.bundle"
-ditto "$RELEASE_DIR/HafifPix_HafifPixCore.bundle" "$BIN_DIR/HafifPix_HafifPixCore.bundle"
+# The app and standalone CLI look up localized resources beside their executables.
+for module in HafifPixApp HafifPixCore; do
+    bundle="$CONTENTS/Resources/HafifPix_$module.bundle"
+    mkdir -p "$bundle"
+    plutil -create xml1 "$bundle/Info.plist"
+    plutil -insert CFBundleDevelopmentRegion -string en "$bundle/Info.plist"
+    for locale in "Sources/$module/Resources/"*.lproj; do
+        dest="$bundle/$(basename "$locale")"
+        mkdir -p "$dest"
+        cp "$locale/$module".strings* "$dest/"
+    done
+done
+ditto "$CONTENTS/Resources/HafifPix_HafifPixCore.bundle" "$BIN_DIR/HafifPix_HafifPixCore.bundle"
 
 # The app itself must declare each localization (marker lproj dirs), or macOS
 # clamps nested bundles to the development language.
