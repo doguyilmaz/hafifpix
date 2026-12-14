@@ -6,7 +6,7 @@
 
 <p align="center">
   A native image optimizer for Apple silicon Macs running macOS 15 or later.<br>
-  <em>hafif</em> (Turkish: lightweight) + <em>pix</em>. Swift 6 / SwiftUI · Apple Silicon
+  <a href="https://hafifpix.doguyilmaz.com">Website</a> · <a href="https://hafifpix.doguyilmaz.com/tr">Türkçe</a> · <a href="https://github.com/doguyilmaz/hafifpix/releases/latest">Download for Mac</a> · <a href="#install">Homebrew</a>
 </p>
 
 <p align="center">
@@ -22,7 +22,10 @@ Background removal saves `photo-nobg-hafif.png`. Folder scans skip these suffixe
 directly to process it again.
 
 <p align="center">
-  <img src="docs/window.png" width="700" alt="HafifPix results table">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/window-dark.png">
+    <img src="docs/window.png" width="700" alt="HafifPix results with original and output sizes">
+  </picture>
 </p>
 
 ## Features
@@ -71,7 +74,7 @@ Installs the app and puts the `hafif` CLI on your PATH.
 
 Or download the DMG from
 [Releases](https://github.com/doguyilmaz/hafifpix/releases) and drag HafifPix
-to Applications — then `make install-cli` for the CLI.
+to Applications. To install the CLI, open **Settings → General → Command line tool**.
 
 HafifPix checks for updates every two hours by default, including when installed through
 Homebrew. Change the interval or select **Manually** in **Settings → General → Updates**.
@@ -158,6 +161,13 @@ Sources/
   HafifPixApp/    SwiftUI app (drop zone, live table, settings)
   hafif/          CLI
 ```
+
+## Website
+
+Run `node site/build.mjs` with Node.js 22 or later to generate the English and
+Turkish pages in `dist/site`. Cloudflare Pages serves that directory. The
+[CC0 balloon photograph](https://commons.wikimedia.org/wiki/File:Hot_air_balloon_on_blue_sky_(Unsplash).jpg)
+is compared with a copy made using `hafif --convert webp --quality 80`.
 
 ## Languages
 
