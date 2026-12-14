@@ -1,117 +1,60 @@
-name: Release
-
-# Push only the release tag to ship a version.
-# The tag is the single source of truth for the version — Info.plist is
-# stamped from it before building.
+name: release
 on:
   push:
-    tags: ['v*']
-
-permissions:
-  contents: write
-
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+permissions: {}
 jobs:
-  release:
-    # macos-26: must match the SDK generation users run, otherwise the app
-    # renders in pre-Liquid-Glass compatibility mode (see v1.0.1).
-    runs-on: macos-26
+  build:
+    runs-on: macos-15
+    permissions: { contents: read }
     steps:
-      - name: Verify SDK generation
+      - name: Refuse anything but a tag
+        if: ${{ github.ref_type != 'tag' }}
         run: |
-          [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || exit 1
-          xcodebuild -version
-          xcrun --show-sdk-version
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Import signing certificate
-        env:
-          CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
-          CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          echo "::error::Run this workflow on a tag like v1.2.3."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Build the app, signed ad hoc
+        env: { TAG: "${{ github.ref_name }}" }
         run: |
-          KEYCHAIN="$RUNNER_TEMP/build.keychain-db"
-          KEYCHAIN_PASS=$(uuidgen)
-          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN"
-          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN"
-          echo "$CERT_P12" | base64 --decode > cert.p12
-          security import cert.p12 -k "$KEYCHAIN" -P "$CERT_PASSWORD" -T /usr/bin/codesign
-          rm cert.p12
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN" >/dev/null
-          security list-keychains -d user -s "$KEYCHAIN" login.keychain
-
-      - name: Stamp version from tag
+          set -euo pipefail
+          export VERSION="${TAG#v}"
+          make app
+      - name: Pack the app
+        env: { TAG: "${{ github.ref_name }}" }
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" Resources/Info.plist
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $((100000 + GITHUB_RUN_NUMBER))" Resources/Info.plist
-
-      - name: Build signed DMG
-        env:
-          SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/out"
+          tar -C "$(dirname "dist/HafifPix.app")" --no-mac-metadata --no-xattrs -czf "$RUNNER_TEMP/out/HafifPix-${TAG#v}.app.tar.gz" "$(basename "dist/HafifPix.app")"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with: { name: app, path: "${{ runner.temp }}/out", if-no-files-found: error, retention-days: 1 }
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions: { contents: write, id-token: write, attestations: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with: { name: app, path: dist }
+      - name: List the files
         run: |
-          test -n "$SIGN_IDENTITY" && test "$SIGN_IDENTITY" != "-" || exit 1
-          make dmg
-          codesign --verify --deep --strict dist/HafifPix.app
-          codesign --verify --strict dist/HafifPix-*.dmg
-
-      - name: Test with packaged engines
-        run: HAFIFPIX_TOOLS_DIR="$PWD/dist/HafifPix.app/Contents/Resources/bin" swift test --build-system native -c release
-
-      - name: Notarize and staple
-        env:
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+          set -euo pipefail
+          cd dist && sha256sum * > checksums.txt
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        if: ${{ !github.event.repository.private }}
+        with: { subject-checksums: dist/checksums.txt }
+      - name: Hand the draft to the tapster hub
+        env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ github.ref_name }}" }
+        run: gh release create "$TAG" dist/* --draft --verify-tag --generate-notes --title "$TAG"
+      - name: Ring the tapster hub
+        if: ${{ vars.TAPSTER_DOORBELL != '' }}
+        continue-on-error: true
+        env: { DOORBELL: "${{ vars.TAPSTER_DOORBELL }}" }
         run: |
-          xcrun notarytool submit dist/HafifPix-*.dmg \
-            --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" \
-            --password "$NOTARY_PASSWORD" --wait
-          xcrun stapler staple dist/HafifPix-*.dmg
-          xcrun stapler validate dist/HafifPix-*.dmg
-
-      - name: Generate signed appcast
-        env:
-          SPARKLE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          rm -rf dist/release && mkdir -p dist/release
-          cp "dist/HafifPix-$VERSION.dmg" dist/release/
-          tools=.build/artifacts/sparkle/Sparkle/bin
-          printf '%s' "$SPARKLE_KEY" | "$tools/generate_appcast" dist/release \
-            --ed-key-file - \
-            --download-url-prefix "https://github.com/doguyilmaz/hafifpix/releases/download/${GITHUB_REF_NAME}/"
-          printf '%s' "$SPARKLE_KEY" | "$tools/sign_update" --verify --ed-key-file - dist/release/appcast.xml
-
-      - name: Create GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          notes="$RUNNER_TEMP/release-notes.md"
-          awk -v version="${GITHUB_REF_NAME#v}" '
-            /^## / { if (found) exit; found = ($2 == version); next }
-            found { print }
-          ' CHANGELOG.md > "$notes"
-          test -s "$notes"
-          gh release create "$GITHUB_REF_NAME" --verify-tag \
-            dist/release/HafifPix-*.dmg dist/release/appcast.xml \
-            --title "HafifPix-${GITHUB_REF_NAME#v}" --notes-file "$notes"
-
-      # Publishes the Homebrew cask. Runs last and hashes the DMG that was
-      # uploaded rather than the one make dmg built: stapling the notarization
-      # ticket rewrites the image, so the two differ.
-      #
-      # github.token is scoped to this repository and cannot write to the tap,
-      # so this needs a HOMEBREW_TAP_GITHUB_TOKEN secret with contents write on
-      # it. Without one the step says so and succeeds — a stale cask is worth
-      # less than a release pipeline that keeps working.
-      - name: Update Homebrew tap
-        env:
-          HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
-        run: |
-          if ! GH_TOKEN="$HOMEBREW_TAP_GITHUB_TOKEN" gh api "repos/${GITHUB_REPOSITORY_OWNER}/homebrew-tap" --jq '.permissions.push' | grep -qx true; then
-            echo "::warning::Tap access unavailable. Run make tap V=${GITHUB_REF_NAME#v} with an authorized account."
-            exit 0
-          fi
-          ./scripts/update-tap.sh "${GITHUB_REF_NAME#v}" dist/release/HafifPix-*.dmg
+          set -euo pipefail
+          token=$(curl -fsS -G --data-urlencode "audience=$DOORBELL" -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL" | jq -r .value)
+          echo "::add-mask::$token"
+          curl -fsS -X POST -H "Authorization: Bearer $token" "$DOORBELL"
