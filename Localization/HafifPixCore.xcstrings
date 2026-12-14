@@ -297,6 +297,166 @@
       "es" : { "stringUnit" : { "state" : "translated", "value" : "No hay original guardado para este archivo" } },
       "ja" : { "stringUnit" : { "state" : "translated", "value" : "このファイルのオリジナルは保存されていません" } },
       "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此文件没有已保存的原始版本" } }
+    } },
+    "Choose an output format first" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Önce çıktı biçimini seçin" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Erst Ausgabeformat wählen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Sélectionnez un format de sortie" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Elige un formato de salida" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "出力形式を選んでください" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请先选择输出格式" } }
+    } },
+    "Enable lossy compression for JPEG, HEIC or AVIF" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "JPEG, HEIC veya AVIF için kayıplı sıkıştırmayı açın" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Für JPEG, HEIC oder AVIF verlustbehaftete Komprimierung einschalten" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Activez la compression avec perte pour JPEG, HEIC ou AVIF" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Activa la compresión con pérdida para JPEG, HEIC o AVIF" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "JPEG・HEIC・AVIF では非可逆圧縮を有効にしてください" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "JPEG、HEIC 或 AVIF 需要启用有损压缩" } }
+    } },
+    "File is already being processed" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Dosya zaten işleniyor" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Datei wird bereits verarbeitet" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Fichier déjà en cours de traitement" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "El archivo ya se está procesando" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "処理中のファイルです" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "文件正在处理中" } }
+    } },
+    "Keep metadata to preserve image orientation" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Görsel yönünü korumak için üstverileri saklayın" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Metadaten für die Bildausrichtung behalten" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Gardez les métadonnées pour préserver l’orientation" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Conserva los metadatos para mantener la orientación" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "向きを保つにはメタデータを残してください" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请保留元数据以维持图像方向" } }
+    } },
+    "Lossy" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Kayıplı" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Verlustbehaftet" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Avec perte" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Con pérdida" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "非可逆" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "有损" } }
+    } },
+    "No compatible operation for this file" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Dosyaya uygun işlem yok" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Keine passende Aktion" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucune opération compatible" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "No hay operación compatible" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "対応する操作がありません" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有兼容操作" } }
+    } },
+    "Not enough space for undo. Save a copy instead." : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Geri alma için alan yetersiz. Kopya kaydedin." } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Zu wenig Platz für die Wiederherstellung. Kopie sichern." } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Espace insuffisant pour la restauration. Enregistrez une copie." } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Falta espacio para deshacer. Guarda una copia." } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "復元用の空き容量が不足しています。コピーを保存してください。" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "撤销空间不足，请保存副本。" } }
+    } },
+    "Output failed verification" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Çıktı doğrulanamadı" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Prüfung fehlgeschlagen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Échec de la vérification" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Falló la verificación" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "検証に失敗しました" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "输出验证失败" } }
+    } },
+    "Removing background" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Arka plan kaldırılıyor" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Hintergrund wird entfernt" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Suppression de l’arrière-plan" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Eliminando fondo" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "背景を削除中" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在移除背景" } }
+    } },
+    "Resized file is larger. Save a copy instead." : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Boyutlandırılan dosya daha büyük. Kopya kaydedin." } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Die skalierte Datei ist größer. Kopie sichern." } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Le fichier redimensionné est plus grand. Enregistrez une copie." } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "El archivo redimensionado es mayor. Guarda una copia." } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "変更後のファイルが大きいためコピーを保存してください。" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "调整后的文件更大，请保存副本。" } }
+    } },
+    "Safe" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Güvenli" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Sicher" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Sûr" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Seguro" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "安全" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "安全" } }
+    } },
+    "Save a copy" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Kopya kaydet" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Kopie sichern" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Enregistrer une copie" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Guardar copia" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "コピーを保存" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存副本" } }
+    } },
+    "Size target could not be reached" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Hedef boyuta ulaşılamadı" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Zielgröße nicht erreicht" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Taille cible non atteinte" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "No se alcanzó el tamaño objetivo" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "目標サイズに達しませんでした" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未达到目标大小" } }
+    } },
+    "Smallest" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "En küçük" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Kleinste Datei" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Taille minimale" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Mínimo" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "最小" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最小" } }
+    } },
+    "The source file changed. Add it again." : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Kaynak değişti. Yeniden ekleyin." } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Quelldatei geändert. Erneut hinzufügen." } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "La source a changé. Ajoutez-la à nouveau." } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "El original cambió. Añádelo de nuevo." } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "元のファイルが変更されました。再度追加してください。" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "源文件已更改，请重新添加。" } }
+    } },
+    "Web" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Web" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Web" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Web" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Web" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "Web" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "网页" } }
+    } },
+    "Minimum savings not reached" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Minimum kazanca ulaşılamadı" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Mindestersparnis nicht erreicht" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Gain minimum non atteint" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "No se alcanzó el ahorro mínimo" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "最小削減率に達しませんでした" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未达到最低节省比例" } }
+    } },
+    "JPEG contains auxiliary images. Choose another output format to save a copy." : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "JPEG yardımcı görüntüler içeriyor. Kopyasını kaydetmek için başka bir çıktı biçimi seçin." } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Das JPEG enthält Zusatzbilder. Wähle ein anderes Ausgabeformat, um eine Kopie zu sichern." } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Le JPEG contient des images auxiliaires. Choisissez un autre format de sortie pour enregistrer une copie." } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "El JPEG contiene imágenes auxiliares. Elige otro formato de salida para guardar una copia." } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "JPEG に補助画像が含まれています。コピーを保存するには別の出力形式を選んでください。" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "JPEG 包含辅助图像。请选择其他输出格式以保存副本。" } }
+    } },
+    "JPEG cannot keep transparency. Choose PNG or WebP." : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "JPEG saydamlığı koruyamaz. PNG veya WebP seçin." } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "JPEG unterstützt keine Transparenz. Wähle PNG oder WebP." } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Le JPEG ne conserve pas la transparence. Choisissez PNG ou WebP." } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "JPEG no conserva la transparencia. Elige PNG o WebP." } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "JPEG では透明度を保持できません。PNG または WebP を選んでください。" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "JPEG 无法保留透明度。请选择 PNG 或 WebP。" } }
+    } },
+    "Output is not smaller" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Çıktı daha küçük değil" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Ausgabe ist nicht kleiner" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Le résultat n’est pas plus petit" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "El resultado no es más pequeño" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "出力サイズが小さくなりません" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "输出文件没有变小" } }
     } }
   }
 }

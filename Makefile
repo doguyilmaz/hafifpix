@@ -9,7 +9,7 @@ build: strings
 test: strings
 	swift test
 
-app: strings
+app:
 	bash scripts/build-app.sh
 
 run: app
@@ -23,7 +23,7 @@ install: app
 install-cli:
 	@test -d /Applications/HafifPix.app || { echo "run 'make install' first"; exit 1; }
 	@bin=/opt/homebrew/bin; [ -w $$bin ] || bin=/usr/local/bin; \
-	ln -sf /Applications/HafifPix.app/Contents/Resources/bin/hafif $$bin/hafif && \
+	test ! -e "$$bin/hafif" && ln -s /Applications/HafifPix.app/Contents/Resources/bin/hafif $$bin/hafif && \
 	echo "Symlinked hafif to $$bin/hafif"
 
 # Compile .lproj resources from the String Catalogs. Generated output is
@@ -40,6 +40,7 @@ appcast:
 	cp dist/HafifPix-$(VERSION).dmg dist/release/
 	.build/artifacts/sparkle/Sparkle/bin/generate_appcast dist/release \
 		--download-url-prefix "https://github.com/doguyilmaz/hafifpix/releases/download/v$(VERSION)/"
+	.build/artifacts/sparkle/Sparkle/bin/sign_update --verify dist/release/appcast.xml
 
 release: appcast
 	gh release create v$(VERSION) dist/release/HafifPix-$(VERSION).dmg dist/release/appcast.xml \

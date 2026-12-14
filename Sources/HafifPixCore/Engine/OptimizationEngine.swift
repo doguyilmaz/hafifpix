@@ -1,80 +1,108 @@
 import Foundation
 
-/// Job queue with bounded parallelism. Owns the revert cache; publishes
-/// progress through a Sendable event handler (the app hops to the main actor,
-/// the CLI prints directly).
 public actor OptimizationEngine {
     public typealias EventHandler = @Sendable (JobEvent) -> Void
 
-    private struct QueuedJob {
+    private struct Job: Sendable {
         let request: JobRequest
         let settings: OptimizationSettings
+        var cost: Int { request.removeBackground ? 32 : min(32, max(1, (request.pixels + 999_999) / 1_000_000)) }
     }
 
-    private var pending: [QueuedJob] = []
+    private var pending: [Job] = []
+    private var head = 0
     private var running: [JobID: Task<Void, Never>] = [:]
-    private var concurrencyLimit = ProcessInfo.processInfo.activeProcessorCount
-    private let revertCache = RevertCache()
+    private var paths = Set<URL>()
+    private var pixels = 0
+    private var stopped = false
+    private var paused = false
+    private let cache: RevertCache?
     private let emit: EventHandler
 
-    public init(onEvent: @escaping EventHandler) {
+    public init(undo: Bool = true, onEvent: @escaping EventHandler) {
+        cache = undo ? RevertCache() : nil
         emit = onEvent
     }
 
-    public var isBusy: Bool {
-        !pending.isEmpty || !running.isEmpty
-    }
+    public var isBusy: Bool { head < pending.count || !running.isEmpty }
 
-    public func enqueue(_ requests: [JobRequest], settings: OptimizationSettings) {
-        concurrencyLimit = settings.effectiveConcurrency
+    public func enqueue(_ requests: [JobRequest], settings: OptimizationSettings, lossyFormats: Set<ImageFormat> = []) {
         for request in requests {
-            pending.append(QueuedJob(request: request, settings: settings))
-            emit(JobEvent(id: request.id, status: .pending))
+            guard !stopped, paths.insert(request.url).inserted else {
+                emit(JobEvent(id: request.id, status: stopped ? .cancelled : .skipped(ProcessingError.busy.localizedDescription)))
+                continue
+            }
+            var effective = settings
+            if !lossyFormats.isEmpty {
+                let output = ImageFormat(rawValue: settings.convertTarget.rawValue) ?? request.format
+                effective.lossyEnabled = lossyFormats.contains(output)
+                if settings.convertTarget == .webp { effective.convertQuality = settings.webpQuality }
+                if settings.convertTarget == .jpeg { effective.convertQuality = settings.jpegQuality }
+            }
+            pending.append(Job(request: request, settings: effective))
         }
         pump()
+    }
+
+    /// Pausing leaves active encoders and file commits alone. Resume only dispatches queued work.
+    public func setPaused(_ value: Bool) {
+        paused = value
+        if !value { pump() }
     }
 
     private func pump() {
-        while running.count < concurrencyLimit, !pending.isEmpty {
-            let job = pending.removeFirst()
-            let cache = revertCache
-            let emit = emit
-            // Detached: chain work does CPU-bound ImageIO decoding that must
-            // not serialize on this actor's executor.
-            running[job.request.id] = Task.detached(priority: .userInitiated) { [weak self] in
-                await JobExecutor.execute(
-                    request: job.request,
-                    settings: job.settings,
-                    revertCache: cache,
-                    emit: emit
-                )
-                await self?.finished(job.request.id)
+        while !stopped && !paused && head < pending.count {
+            let job = pending[head]
+            guard running.count < job.settings.effectiveConcurrency, pixels + job.cost <= 32 else { break }
+            head += 1
+            pixels += job.cost
+            let id = job.request.id
+            running[id] = Task.detached(priority: .userInitiated) { [cache, emit] in
+                let status = await JobExecutor.execute(job.request, settings: job.settings, cache: cache) { step in
+                    emit(JobEvent(id: id, status: .running(step: step)))
+                }
+                await self.finished(job, status: status)
             }
+        }
+        if head == pending.count || (head > 512 && head * 2 >= pending.count) {
+            pending.removeFirst(head)
+            head = 0
         }
     }
 
-    private func finished(_ id: JobID) {
-        running[id] = nil
+    private func finished(_ job: Job, status: JobStatus) {
+        running[job.request.id] = nil
+        pixels -= job.cost
+        paths.remove(job.request.url)
+        emit(JobEvent(id: job.request.id, status: status))
         pump()
     }
 
-    public func cancelAll() {
-        for job in pending {
-            emit(JobEvent(id: job.request.id, status: .failed(message: LC("Cancelled"))))
+    public func cancel(_ ids: Set<JobID>? = nil) {
+        var keep: [Job] = []
+        for job in pending.dropFirst(head) {
+            let id = job.request.id
+            if ids?.contains(id) ?? true {
+                paths.remove(job.request.url)
+                emit(JobEvent(id: id, status: .cancelled))
+            } else { keep.append(job) }
         }
-        pending.removeAll()
-        for task in running.values {
-            task.cancel()
-        }
+        pending = keep
+        head = 0
+        for (id, task) in running where ids?.contains(id) ?? true { task.cancel() }
+        pump()
     }
 
-    public func canRevert(_ url: URL) async -> Bool {
-        await revertCache.canRevert(url)
-    }
+    public func original(_ url: URL) async -> URL? { await cache?.original(url) }
 
     public func revert(id: JobID, url: URL) async {
+        guard let cache, paths.insert(url).inserted else {
+            emit(JobEvent(id: id, status: .failed(message: ProcessingError.busy.localizedDescription)))
+            return
+        }
+        defer { paths.remove(url) }
         do {
-            let bytes = try await revertCache.revert(url)
+            let bytes = try await cache.revert(url)
             emit(JobEvent(id: id, status: .reverted(bytes: bytes)))
         } catch {
             emit(JobEvent(id: id, status: .failed(message: error.localizedDescription)))
@@ -82,68 +110,10 @@ public actor OptimizationEngine {
     }
 
     public func shutdown() async {
-        cancelAll()
-        await revertCache.cleanup()
-    }
-}
-
-enum JobExecutor {
-    static func execute(
-        request: JobRequest,
-        settings: OptimizationSettings,
-        revertCache: RevertCache,
-        emit: @escaping @Sendable (JobEvent) -> Void
-    ) async {
-        let fm = FileManager.default
-        let tempDir = fm.temporaryDirectory
-            .appendingPathComponent("hafifpix-job-\(request.id.raw.uuidString)")
-        defer { try? fm.removeItem(at: tempDir) }
-
-        do {
-            try fm.createDirectory(at: tempDir, withIntermediateDirectories: true)
-            let context = WorkContext(settings: settings, tempDir: tempDir, format: request.format)
-
-            // SVG never converts; converting WebP to WebP is just optimization.
-            let wantsConvert = settings.convertTarget != .none
-                && request.format != .svg
-                && !(request.format == .webp && settings.convertTarget == .webp)
-
-            if wantsConvert {
-                emit(JobEvent(id: request.id, status: .running(step: LC("Converting to \(settings.convertTarget.displayName)"))))
-                let result = try await ConvertPipeline.convert(original: request.url, format: request.format, context: context)
-                if settings.convertRemovesOriginal, result.newBytes < result.originalBytes {
-                    try? fm.trashItem(at: request.url, resultingItemURL: nil)
-                }
-                emit(JobEvent(id: request.id, status: .converted(
-                    originalBytes: result.originalBytes,
-                    newBytes: result.newBytes,
-                    outputURL: result.outputURL
-                )))
-                return
-            }
-
-            let outcome = try await ChainRunner.run(
-                original: request.url,
-                format: request.format,
-                context: context
-            ) { step in
-                emit(JobEvent(id: request.id, status: .running(step: step)))
-            }
-
-            if let best = outcome.bestURL {
-                try await revertCache.stash(original: request.url)
-                try FileReplacer.replace(original: request.url, with: best, settings: settings)
-                emit(JobEvent(id: request.id, status: .optimized(
-                    originalBytes: outcome.originalBytes,
-                    newBytes: outcome.bestBytes
-                )))
-            } else {
-                emit(JobEvent(id: request.id, status: .alreadyOptimal(bytes: outcome.originalBytes)))
-            }
-        } catch is CancellationError {
-            emit(JobEvent(id: request.id, status: .failed(message: LC("Cancelled"))))
-        } catch {
-            emit(JobEvent(id: request.id, status: .failed(message: error.localizedDescription)))
-        }
+        stopped = true
+        cancel()
+        let tasks = Array(running.values)
+        for task in tasks { await task.value }
+        await cache?.cleanup()
     }
 }

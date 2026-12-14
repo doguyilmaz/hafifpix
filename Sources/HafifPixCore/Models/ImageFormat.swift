@@ -6,7 +6,7 @@ public enum ImageFormat: String, CaseIterable, Sendable, Codable, Hashable {
     case jpeg
     case gif
     case svg
-    case webp
+    case webp, heic, avif
 
     public var fileExtensions: [String] {
         switch self {
@@ -15,6 +15,8 @@ public enum ImageFormat: String, CaseIterable, Sendable, Codable, Hashable {
         case .gif: ["gif"]
         case .svg: ["svg"]
         case .webp: ["webp"]
+        case .heic: ["heic", "heif"]
+        case .avif: ["avif"]
         }
     }
 
@@ -25,6 +27,8 @@ public enum ImageFormat: String, CaseIterable, Sendable, Codable, Hashable {
         case .gif: .gif
         case .svg: .svg
         case .webp: .webP
+        case .heic: .heic
+        case .avif: UTType("public.avif") ?? .image
         }
     }
 
@@ -35,19 +39,15 @@ public enum ImageFormat: String, CaseIterable, Sendable, Codable, Hashable {
         case .gif: "GIF"
         case .svg: "SVG"
         case .webp: "WebP"
+        case .heic: "HEIC"
+        case .avif: "AVIF"
         }
     }
 
     public static func detect(url: URL) -> ImageFormat? {
-        let ext = url.pathExtension.lowercased()
-        let byExtension = ImageFormat.allCases.first { $0.fileExtensions.contains(ext) }
-
-        guard let handle = try? FileHandle(forReadingFrom: url),
-              let header = try? handle.read(upToCount: 4096) else {
-            return byExtension
-        }
-        try? handle.close()
-
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let header = try? handle.read(upToCount: 4096) else { return nil }
         // Content decides, not the extension: a mislabeled file sent to the
         // wrong tool would either fail or, worse, be silently mangled — and a
         // readable file with no recognizable image content is not an image.
@@ -72,6 +72,13 @@ public enum ImageFormat: String, CaseIterable, Sendable, Codable, Hashable {
            Array(bytes[8..<12]) == [0x57, 0x45, 0x42, 0x50] { // WEBP
             return .webp
         }
+        if String(decoding: bytes[4..<8], as: UTF8.self) == "ftyp" {
+            switch String(decoding: bytes[8..<12], as: UTF8.self) {
+            case "avif", "avis": return .avif
+            case "heic", "heix", "hevc", "hevx", "mif1": return .heic
+            default: return nil
+            }
+        }
         // SVG is text; look for an <svg tag in the first few KB.
         if let text = String(data: data, encoding: .utf8)?.lowercased(),
            text.contains("<svg") {
@@ -81,7 +88,5 @@ public enum ImageFormat: String, CaseIterable, Sendable, Codable, Hashable {
     }
 
     /// All extensions the app accepts, for open panels and directory scans.
-    public static var allExtensions: Set<String> {
-        Set(allCases.flatMap(\.fileExtensions))
-    }
+    public static let allExtensions = Set(allCases.flatMap(\.fileExtensions))
 }

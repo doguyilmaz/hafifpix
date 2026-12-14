@@ -41,7 +41,7 @@ public struct JpegoptimStep: OptimizationStep {
         if lossyAllowed && context.settings.lossyEnabled {
             args.append("-m\(context.settings.jpegQuality)")
         }
-        args.append(context.settings.stripJPEGMetadata ? "--strip-all" : "--strip-none")
+        args += context.settings.stripJPEGMetadata ? ["--strip-all", "--keep-icc", "--keep-adobe"] : ["--strip-none"]
         args.append(output.path)
 
         let result = try await ProcessRunner.run(tool, arguments: args)
@@ -62,9 +62,8 @@ public struct JpegtranStep: OptimizationStep {
     public func produce(from input: URL, to output: URL, context: WorkContext) async throws -> Bool {
         let tool = try ToolRegistry.require(.jpegtran)
 
-        let copyMode = context.settings.stripJPEGMetadata ? "none" : "all"
         let args = [
-            "-copy", copyMode,
+            "-copy", "all",
             "-optimize",
             "-progressive",
             "-outfile", output.path,

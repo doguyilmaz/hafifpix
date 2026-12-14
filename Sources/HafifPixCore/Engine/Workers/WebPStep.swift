@@ -1,72 +1,67 @@
 import Foundation
-import UniformTypeIdentifiers
 
-/// Recompresses existing WebP files. Lossless sources (VP8L) are re-encoded
-/// losslessly at a higher effort; lossy sources are only touched when lossy
-/// minification is on. Animated WebP is left alone — cwebp is single-frame.
+/// Remove metadata without touching compressed pixels, including lossy sources in Safe mode.
+struct WebPMetadataStep: OptimizationStep {
+    let name = "WebP"
+
+    func produce(from input: URL, to output: URL, context: WorkContext) async throws -> Bool {
+        let data = try Data(contentsOf: input, options: .mappedIfSafe)
+        var ranges: [Range<Int>] = []
+        let codec = ContainerChecks.webPCodec(data) { tag, range in
+            if tag == "EXIF" || tag == "XMP " { ranges.append(range) }
+        }
+        guard codec != nil else { throw ProcessingError.invalidOutput }
+        guard !ranges.isEmpty else { return false }
+        guard ImageIOCodec.info(of: input)?.orientation == 1 else { throw ProcessingError.orientation }
+        guard data.count >= 30, data[12..<16].elementsEqual("VP8X".utf8) else {
+            throw ProcessingError.invalidOutput
+        }
+        var clean = Data()
+        clean.reserveCapacity(data.count - ranges.reduce(0) { $0 + $1.count })
+        var start = 0
+        for range in ranges {
+            clean.append(data[start..<range.lowerBound])
+            start = range.upperBound
+        }
+        clean.append(data[start...])
+        clean[20] &= ~0x0c // Clear EXIF and XMP flags, retaining ICC and alpha.
+        var size = UInt32(clean.count - 8).littleEndian
+        withUnsafeBytes(of: &size) { clean.replaceSubrange(4..<8, with: $0) }
+        try clean.write(to: output)
+        return true
+    }
+}
+
 public struct WebPRecompressStep: OptimizationStep {
     public let name = "cwebp"
-
     public init() {}
 
     public func produce(from input: URL, to output: URL, context: WorkContext) async throws -> Bool {
-        let tool = try ToolRegistry.require(.cwebp)
-
-        guard let info = ImageIOCodec.info(of: input), info.frameCount == 1 else {
-            return false
-        }
-
-        let sourceIsLossless = try isLosslessWebP(input)
-        if !sourceIsLossless && !context.settings.lossyEnabled {
-            return false
-        }
-
-        // cwebp's WebP input support is inconsistent; go through a PNG intermediate.
-        let intermediate = context.tempDir.appendingPathComponent("webp-intermediate-\(UUID().uuidString).png")
-        defer { try? FileManager.default.removeItem(at: intermediate) }
-        try ImageIOCodec.transcode(input, to: .png, quality: 100, output: intermediate)
-
-        let effort = switch context.settings.level {
-        case .fast: 4
-        case .normal: 6
-        case .extra, .insane: 9
-        }
-
-        var args: [String]
-        if sourceIsLossless {
-            args = ["-z", String(effort)]
-        } else {
-            args = ["-q", String(context.settings.webpQuality), "-m", "6"]
-        }
-        if context.settings.stripJPEGMetadata {
-            args.append(contentsOf: ["-metadata", "none"])
-        }
-        args.append(contentsOf: ["-quiet", intermediate.path, "-o", output.path])
-
-        let result = try await ProcessRunner.run(tool, arguments: args)
-        guard result.exitCode == 0 else {
-            throw ProcessError.failed(tool: name, exitCode: result.exitCode, stderr: result.stderrText)
-        }
-        return FileManager.default.fileExists(atPath: output.path)
+        guard let info = ImageIOCodec.info(of: input), info.frameCount == 1 else { return false }
+        let lossless = try isLosslessWebP(input)
+        guard lossless || context.settings.lossyEnabled else { return false }
+        try await Self.encode(input, output, settings: context.settings, lossless: lossless,
+                              quality: context.settings.webpQuality, resize: nil)
+        return true
     }
 
-    /// WebP container: bytes 12-15 name the first chunk — "VP8L" is lossless,
-    /// "VP8 " lossy, "VP8X" extended (search its payload for the actual codec).
     func isLosslessWebP(_ url: URL) throws -> Bool {
-        let handle = try FileHandle(forReadingFrom: url)
-        defer { try? handle.close() }
-        guard let header = try handle.read(upToCount: 1024), header.count >= 16 else {
-            return false
+        ContainerChecks.webPCodec(try Data(contentsOf: url, options: .mappedIfSafe)) == "VP8L"
+    }
+
+    static func encode(_ input: URL, _ output: URL, settings: OptimizationSettings,
+                       lossless: Bool, quality: Int, resize: Int?) async throws {
+        let tool = try ToolRegistry.require(.cwebp)
+        let effort = [3, 5, 7, 9][settings.level.rawValue]
+        var args = lossless ? ["-z", String(effort), "-exact"] : ["-q", String(quality), "-m", settings.webPMethod]
+        if let resize, let info = ImageIOCodec.info(of: input), info.longest > resize {
+            args += ["-resize", info.pixelWidth >= info.pixelHeight ? String(resize) : "0",
+                     info.pixelWidth < info.pixelHeight ? String(resize) : "0"]
         }
-        let chunk = String(decoding: header[12..<16], as: UTF8.self)
-        switch chunk {
-        case "VP8L":
-            return true
-        case "VP8X":
-            // Look for a VP8L chunk in the extended container.
-            return header.range(of: Data("VP8L".utf8)) != nil
-        default:
-            return false
+        args += ["-metadata", settings.stripWebPMetadata ? "icc" : "all", "-quiet", input.path, "-o", output.path]
+        let result = try await ProcessRunner.run(tool, arguments: args)
+        guard result.exitCode == 0 else {
+            throw ProcessError.failed(tool: "cwebp", exitCode: result.exitCode, stderr: result.stderrText)
         }
     }
 }

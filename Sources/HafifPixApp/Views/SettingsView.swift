@@ -16,7 +16,7 @@ struct SettingsView: View {
                 .tabItem { Label(L("Engines"), systemImage: "wrench.and.screwdriver") }
         }
         .frame(width: 560)
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(height: 540)
     }
 }
 
@@ -44,6 +44,13 @@ private struct GeneralSettingsView: View {
         if code.hasPrefix("zh") { return "zh-Hans" }
         return String(code.prefix(while: { $0 != "-" }))
     }
+
+    private static let checkIntervals: [(seconds: TimeInterval, label: String)] = [
+        (3600, L("Hourly")), (2 * 3600, L("Every 2 hours")),
+        (6 * 3600, L("Every 6 hours")), (12 * 3600, L("Every 12 hours")),
+        (24 * 3600, L("Daily")),
+        (3 * 86400, L("Every 3 days")), (7 * 86400, L("Weekly")),
+    ]
 
     private static let launchLanguage: String? = languageOverride()
     @State private var language: String? = languageOverride()
@@ -81,23 +88,34 @@ private struct GeneralSettingsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: "hafif")
                             .font(.body.monospaced())
-                        Text(cliInstalled
+                        Text(CLIInstaller.managedByBrew ? L("Managed by Homebrew") : cliInstalled
                              ? L("Installed in /usr/local/bin")
                              : L("Use hafif from Terminal and scripts"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button(cliInstalled ? L("Uninstall") : L("Install")) {
-                        toggleCLI()
+                    if !CLIInstaller.managedByBrew {
+                        Button(cliInstalled ? L("Uninstall") : L("Install")) { toggleCLI() }
                     }
                 }
             }
 
             Section(L("Updates")) {
-                Toggle(L("Automatically check for updates"), isOn: $updater.automaticallyChecksForUpdates)
+                Picker(L("Check for updates"), selection: Binding(
+                    get: { updater.checkInterval }, set: { updater.setCheckInterval($0) }
+                )) {
+                    Text(L("Manually")).tag(nil as TimeInterval?)
+                    ForEach(Self.checkIntervals, id: \.seconds) { option in
+                        Text(option.label).tag(Optional(option.seconds))
+                    }
+                    if let interval = updater.checkInterval,
+                       !Self.checkIntervals.contains(where: { $0.seconds == interval }) {
+                        Text(L("Custom")).tag(Optional(interval))
+                    }
+                }
                 Toggle(L("Automatically download and install updates"), isOn: $updater.automaticallyDownloadsUpdates)
-                    .disabled(!updater.automaticallyChecksForUpdates)
+                    .disabled(updater.checkInterval == nil)
             }
         }
         .formStyle(.grouped)
@@ -115,7 +133,7 @@ private struct GeneralSettingsView: View {
         let path = Bundle.main.bundlePath
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/bin/sh")
-        task.arguments = ["-c", "sleep 0.4; /usr/bin/open \"\(path)\""]
+        task.arguments = ["-c", #"sleep 0.4; /usr/bin/open "$1""#, "relaunch", path]
         try? task.run()
         NSApp.terminate(nil)
     }
@@ -160,11 +178,9 @@ private struct QualitySettingsView: View {
 
             Section(L("Metadata")) {
                 Toggle(L("Strip PNG metadata"), isOn: $model.settings.stripPNGMetadata)
-                Text(L("Gamma chunks, color profiles and optional chunks. Web browsers expect these removed."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
                 Toggle(L("Strip JPEG metadata"), isOn: $model.settings.stripJPEGMetadata)
-                Text(L("EXIF, GPS position, color profiles, rotation. Keep it if you rely on embedded copyright info."))
+                Toggle(L("Strip WebP metadata"), isOn: $model.settings.stripWebPMetadata)
+                Text(L("Keep metadata for orientation, copyright and color information."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -181,7 +197,7 @@ private struct QualitySlider: View {
     var body: some View {
         HStack {
             Text(verbatim: label)
-                .frame(width: 50, alignment: .leading)
+                .frame(minWidth: 54, alignment: .leading)
             Slider(
                 value: Binding(
                     get: { Double(value) },
@@ -190,6 +206,8 @@ private struct QualitySlider: View {
                 in: Double(range.lowerBound)...Double(range.upperBound),
                 step: 1
             )
+            .accessibilityLabel(Text(verbatim: label))
+            .accessibilityValue(Text(verbatim: "\(value)%"))
             Text(verbatim: "\(value)%")
                 .monospacedDigit()
                 .frame(width: 44, alignment: .trailing)
@@ -219,12 +237,12 @@ private struct SpeedSettingsView: View {
             }
 
             Section(L("Parallelism")) {
-                Stepper(value: $model.settings.maxConcurrentJobs, in: 0...32) {
+                Stepper(value: $model.settings.maxConcurrentJobs, in: 0...OptimizationSettings.jobLimit) {
                     HStack {
                         Text(L("Simultaneous files"))
                         Spacer()
                         Text(model.settings.maxConcurrentJobs == 0
-                             ? L("Auto (\(ProcessInfo.processInfo.activeProcessorCount) cores)")
+                             ? "\(L("Automatic")) (\(model.settings.effectiveConcurrency))"
                              : "\(model.settings.maxConcurrentJobs)")
                             .foregroundStyle(.secondary)
                     }
@@ -236,7 +254,7 @@ private struct SpeedSettingsView: View {
 
     private var levelDescription: String {
         switch model.settings.level {
-        case .fast: L("Quick single-pass compression. Good for large batches.")
+        case .fast: L("Lower CPU use for large batches.")
         case .normal: L("Balanced effort: the sweet spot for everyday use.")
         case .extra: L("Exhaustive compression trials. Noticeably slower on big images.")
         case .insane: L("Adds Zopfli deflate to PNGs. Can take minutes per image, saves the last few percent.")
@@ -253,16 +271,53 @@ private struct FilesSettingsView: View {
             Section(L("Writing files")) {
                 Toggle(L("Preserve file permissions and attributes"), isOn: $model.settings.preservePermissions)
                 Toggle(L("Preserve file creation and modification dates"), isOn: $model.settings.preserveDates)
-                Picker(L("Originals"), selection: $model.settings.backupMode) {
-                    ForEach(OptimizationSettings.BackupMode.allCases, id: \.self) { mode in
-                        Text(mode.displayName).tag(mode)
+                HStack {
+                    Button(L("Output Folder…")) { model.chooseFolder(watch: false) }
+                    if let folder = model.settings.outputDirectory {
+                        Text(folder.path).lineLimit(1).truncationMode(.head)
+                        Button(L("Reset")) { model.settings.outputDirectory = nil }
+                    } else {
+                        Text(L("Next to original")).foregroundStyle(.secondary)
                     }
                 }
-                Text(L("Regardless of this setting, every file can be reverted from the right-click menu while the app is open."))
+                if model.settings.outputDirectory != nil {
+                    Toggle(L("Keep folder structure"), isOn: $model.settings.keepFolders)
+                        .help(L("Keep subfolders inside the output folder."))
+                }
+                if model.settings.makesCopy {
+                    Toggle(L("Save only smaller copies"), isOn: $model.settings.onlySmaller)
+                    if model.settings.onlySmaller {
+                        Stepper(value: $model.settings.minimumSavingsPercent, in: 0...99) {
+                            HStack {
+                                Text(L("Minimum savings"))
+                                Spacer()
+                                Text("\(model.settings.minimumSavingsPercent)%").monospacedDigit()
+                            }
+                        }
+                        Text(L("Skip copies that are the same size or larger. Background removal always saves a PNG."))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                } else {
+                    Picker(L("Originals"), selection: $model.settings.backupMode) {
+                        ForEach(OptimizationSettings.BackupMode.allCases, id: \.self) { mode in
+                            Text(mode.displayName).tag(mode)
+                        }
+                    }
+                }
+                Text(L("Copies use -hafif. Only overwritten files can be reverted during this session."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
 
+            Section {
+                Toggle(L("Target file size"), isOn: Binding(
+                    get: { model.settings.targetKB != nil },
+                    set: { model.settings.targetKB = $0 ? 250 : nil }
+                ))
+                if let kb = model.settings.targetKB {
+                    TextField("KB", value: Binding(get: { kb }, set: { model.settings.targetKB = max(1, min(1_000_000, $0)) }), format: .number)
+                }
+            }
             Section(L("Resize")) {
                 Toggle(L("Fit images within a maximum size"), isOn: $model.settings.resizeEnabled)
                 if model.settings.resizeEnabled {
@@ -270,7 +325,7 @@ private struct FilesSettingsView: View {
                         Text(L("Longest side"))
                         TextField(
                             L("Pixels"),
-                            value: $model.settings.maxDimension,
+                            value: Binding(get: { model.settings.maxDimension }, set: { model.settings.maxDimension = min(100_000, max(16, $0)) }),
                             format: .number
                         )
                         .textFieldStyle(.roundedBorder)
@@ -284,7 +339,7 @@ private struct FilesSettingsView: View {
                 }
             }
 
-            Section(L("Convert to modern formats")) {
+            Section {
                 Picker(L("Convert images to"), selection: $model.settings.convertTarget) {
                     ForEach(OptimizationSettings.ConvertTarget.allCases, id: \.self) { target in
                         if target != .avif || ImageIOCodec.supportsAVIFEncoding {
@@ -293,11 +348,14 @@ private struct FilesSettingsView: View {
                     }
                 }
                 if model.settings.convertTarget != .none {
-                    QualitySlider(label: L("Quality"), value: $model.settings.convertQuality, range: 40...100)
+                    if model.settings.convertTarget != .png {
+                        QualitySlider(label: L("Quality"), value: $model.settings.convertQuality, range: 40...100)
+                            .disabled(!model.settings.lossyEnabled)
+                    }
+                    if !model.settings.lossyEnabled && [.jpeg, .heic, .avif].contains(model.settings.convertTarget) {
+                        Text(L("Enable lossy compression for JPEG, HEIC or AVIF")).foregroundStyle(.orange)
+                    }
                     Toggle(L("Move original to Trash when converted file is smaller"), isOn: $model.settings.convertRemovesOriginal)
-                    Text(L("Converted files are written next to the original (photo.png → photo.\(model.settings.convertTarget.fileExtension ?? "")). SVGs are minified as usual."))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
             }
         }
@@ -313,12 +371,24 @@ private struct ToolsSettingsView: View {
         Form {
             Section {
                 ForEach(OptimizationSettings.ToolID.allCases, id: \.self) { tool in
-                    Toggle(tool.displayName, isOn: toolBinding(tool, model: model))
+                    let external = ExternalTool(rawValue: tool == .jpegli ? "cjpegli" : tool.rawValue)
+                    let missing = external.map { ToolRegistry.url(for: $0) == nil } ?? false
+                    let inactive = tool == .zopfli && (model.settings.level != .insane || !model.settings.isEnabled(.oxipng))
+                    Toggle(isOn: toolBinding(tool, model: model)) {
+                        HStack {
+                            Text(tool.displayName)
+                            if missing { Text(L("Unavailable")).foregroundStyle(.orange) }
+                            else if inactive { Text(L("Inactive")).foregroundStyle(.secondary) }
+                            else if let external, let version = ToolRegistry.versions[external.rawValue] {
+                                Text(version).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }.disabled(missing || inactive)
                 }
             } header: {
                 Text(L("Engines"))
             } footer: {
-                Text(L("Every engine's output is only kept when it is smaller and still decodes correctly. Disabling engines mainly trades savings for speed."))
+                Text(L("Only smaller verified results can replace originals."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -328,7 +398,7 @@ private struct ToolsSettingsView: View {
 
     private func toolBinding(_ tool: OptimizationSettings.ToolID, model: AppModel) -> Binding<Bool> {
         Binding(
-            get: { model.settings.isEnabled(tool) },
+            get: { model.settings.isEnabled(tool) && (tool != .jpegli || ToolRegistry.url(for: .cjpegli) != nil) },
             set: { enabled in
                 if enabled {
                     model.settings.disabledTools.remove(tool)

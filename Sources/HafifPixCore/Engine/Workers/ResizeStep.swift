@@ -15,15 +15,14 @@ public struct ResizeStep: OptimizationStep {
 
         switch context.format {
         case .png:
-            return try ImageIOCodec.resize(input, maxDimension: maxDimension, to: .png, quality: 100, output: output)
+            return try ImageIOCodec.resize(input, maxDimension: maxDimension, to: .png, quality: 100, output: output, keepMetadata: !context.settings.stripPNGMetadata)
         case .jpeg:
-            // Encode near-lossless here; the JPEG chain applies the real target quality.
-            return try ImageIOCodec.resize(input, maxDimension: maxDimension, to: .jpeg, quality: 92, output: output)
+            return try ImageIOCodec.resize(input, maxDimension: maxDimension, to: .jpeg, quality: context.settings.lossyEnabled ? context.settings.jpegQuality : 100, output: output, keepMetadata: !context.settings.stripJPEGMetadata)
         case .gif:
             return try await resizeGIF(input, maxDimension: maxDimension, output: output)
         case .webp:
             return try await resizeWebP(input, maxDimension: maxDimension, output: output, context: context)
-        case .svg:
+        case .svg, .heic, .avif:
             return false
         }
     }
@@ -47,17 +46,10 @@ public struct ResizeStep: OptimizationStep {
               max(info.pixelWidth, info.pixelHeight) > maxDimension else {
             return false
         }
-        let tool = try ToolRegistry.require(.cwebp)
-        let intermediate = context.tempDir.appendingPathComponent("resize-intermediate-\(UUID().uuidString).png")
-        defer { try? FileManager.default.removeItem(at: intermediate) }
-        guard try ImageIOCodec.resize(input, maxDimension: maxDimension, to: .png, quality: 100, output: intermediate) else {
-            return false
-        }
-        let args = ["-q", String(context.settings.webpQuality), "-m", "6", "-quiet", intermediate.path, "-o", output.path]
-        let result = try await ProcessRunner.run(tool, arguments: args)
-        guard result.exitCode == 0 else {
-            throw ProcessError.failed(tool: name, exitCode: result.exitCode, stderr: result.stderrText)
-        }
-        return FileManager.default.fileExists(atPath: output.path)
+        guard info.orientation == 1 || !context.settings.stripWebPMetadata else { throw ProcessingError.orientation }
+        let lossless = try !context.settings.lossyEnabled || WebPRecompressStep().isLosslessWebP(input)
+        try await WebPRecompressStep.encode(input, output, settings: context.settings, lossless: lossless,
+                                            quality: context.settings.webpQuality, resize: maxDimension)
+        return true
     }
 }

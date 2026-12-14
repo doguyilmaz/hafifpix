@@ -18,17 +18,7 @@ if [[ "$SIGN_IDENTITY" != "-" ]]; then
     SIGN_FLAGS=(--options runtime --timestamp)
 fi
 
-TOOLS=(
-    /opt/homebrew/bin/pngquant
-    /opt/homebrew/bin/oxipng
-    /opt/homebrew/bin/jpegoptim
-    /opt/homebrew/opt/mozjpeg/bin/jpegtran
-    /opt/homebrew/bin/gifsicle
-    /opt/homebrew/bin/cwebp
-    /opt/homebrew/bin/gif2webp
-)
-# Optional: bundled only if present (not in homebrew-core today).
-OPTIONAL_TOOLS=(/opt/homebrew/bin/cjpegli)
+TOOLS=(pngquant oxipng jpegoptim jpegtran gifsicle cwebp gif2webp)
 
 # Compile localized strings from the catalogs (generated, not committed).
 echo "==> Compiling localizations"
@@ -45,6 +35,14 @@ mkdir -p "$CONTENTS/MacOS" "$BIN_DIR" "$FW_DIR"
 
 cp .build/release/HafifPixApp "$CONTENTS/MacOS/HafifPix"
 cp .build/release/hafif "$BIN_DIR/hafif"
+# Strip local debug paths before signing either executable.
+for executable in "$CONTENTS/MacOS/HafifPix" "$BIN_DIR/hafif"; do
+    xcrun strip -S -x "$executable"
+    if LC_ALL=C grep -aFq -e "$HOME/" -e "$ROOT/" "$executable"; then
+        echo "Build path found in $(basename "$executable")" >&2
+        exit 1
+    fi
+done
 cp Resources/Info.plist "$CONTENTS/Info.plist"
 printf 'APPL????' > "$CONTENTS/PkgInfo"
 
@@ -59,6 +57,7 @@ ditto "$RELEASE_DIR/HafifPix_HafifPixCore.bundle" "$BIN_DIR/HafifPix_HafifPixCor
 # clamps nested bundles to the development language.
 for locale in en tr de fr es ja zh-Hans; do
     mkdir -p "$CONTENTS/Resources/$locale.lproj"
+    cp "Resources/IntentStrings/$locale.lproj/Localizable.strings" "$CONTENTS/Resources/$locale.lproj/"
 done
 
 # Compile the Icon Composer icon with actool: emits the classic
@@ -69,6 +68,7 @@ actool Resources/AppIcon.icon --compile "$CONTENTS/Resources" --app-icon AppIcon
     --platform macosx --minimum-deployment-target 15.0 \
     --output-partial-info-plist "$ROOT/.build/appicon-partial.plist" >/dev/null
 cp LICENSE THIRD_PARTY_LICENSES.md "$CONTENTS/Resources/"
+bash scripts/build-intents.sh "$CONTENTS/Resources" "$RELEASE_DIR"
 
 echo "==> Embedding Sparkle"
 SPARKLE_FW=".build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework"
@@ -103,12 +103,25 @@ nonsystem_deps() {
 resolve_dep() { # dep-string, context-binary -> absolute path (or empty)
     local dep="$1" binary="$2"
     case "$dep" in
+        @@HOMEBREW_PREFIX@@/*)
+            local path="$MAP_DIR/${dep#@@HOMEBREW_PREFIX@@/}"
+            [[ -f "$path" ]] && echo "$path"
+            ;;
         @rpath/*)
             local rel="${dep#@rpath/}"
+            if [[ "$binary" == "$MAP_DIR/opt/"* ]]; then
+                local lib="$(dirname "$binary")/../lib/$rel"
+                [[ -f "$lib" ]] && echo "$lib"
+                return 0
+            fi
             while IFS= read -r rp; do
                 rp="${rp/@loader_path/$(dirname "$binary")}"
                 if [[ -f "$rp/$rel" ]]; then echo "$rp/$rel"; return; fi
             done < <(rpaths_of "$binary")
+            ;;
+        @executable_path/*)
+            local executable_dep="$(dirname "$binary")/${dep#@executable_path/}"
+            [[ -f "$executable_dep" ]] && echo "$executable_dep"
             ;;
         @loader_path/*)
             local candidate="$(dirname "$binary")/${dep#@loader_path/}"
@@ -123,7 +136,7 @@ resolve_dep() { # dep-string, context-binary -> absolute path (or empty)
 
 # name -> original source path, for resolving transitive deps.
 # (file-based map: macOS ships bash 3.2, which lacks associative arrays)
-MAP_DIR=$(mktemp -d)
+MAP_DIR=$(realpath "$(mktemp -d)")
 trap 'rm -rf "$MAP_DIR"' EXIT
 set_source() { echo "$2" > "$MAP_DIR/$1"; }
 get_source() { cat "$MAP_DIR/$1"; }
@@ -137,8 +150,8 @@ rewrite_deps() { # binary-to-rewrite, resolve-context-binary, new-prefix
         local resolved
         resolved=$(resolve_dep "$dep" "$context")
         if [[ -z "$resolved" ]]; then
-            echo "    WARNING: cannot resolve $dep (needed by $(basename "$target"))"
-            continue
+            echo "ERROR: cannot resolve $dep (needed by $(basename "$target"))" >&2
+            exit 1
         fi
         local name
         name=$(basename "$resolved")
@@ -148,21 +161,24 @@ rewrite_deps() { # binary-to-rewrite, resolve-context-binary, new-prefix
             set_source "$name" "$resolved"
             PENDING+=("$name")
         fi
-        install_name_tool -change "$dep" "$prefix/$name" "$target" 2>/dev/null
+        if [[ "$dep" != "$prefix/$name" ]]; then
+            install_name_tool -change "$dep" "$prefix/$name" "$target"
+        fi
     done < <(nonsystem_deps "$target")
+    while IFS= read -r rp; do
+        install_name_tool -delete_rpath "$rp" "$target"
+    done < <(rpaths_of "$target")
 }
 
 echo "==> Bundling engines"
-for tool in "${TOOLS[@]}" "${OPTIONAL_TOOLS[@]}"; do
-    if [[ ! -x "$tool" ]]; then
-        if [[ " ${OPTIONAL_TOOLS[*]} " == *" $tool "* ]]; then
-            echo "    (skipping optional $(basename "$tool") — not installed)"
-            continue
-        fi
-        echo "ERROR: required tool missing: $tool (brew install it first)" >&2
-        exit 1
-    fi
-    name=$(basename "$tool")
+if [[ -z "${HAFIFPIX_TOOLS_DIR:-}" ]]; then
+    bash scripts/fetch-engines.sh "$MAP_DIR" "$CONTENTS/Resources"
+    HAFIFPIX_TOOLS_DIR="$MAP_DIR/bin"
+fi
+if [[ -x "$HAFIFPIX_TOOLS_DIR/cjpegli" ]]; then TOOLS+=(cjpegli); fi
+for name in "${TOOLS[@]}"; do
+    tool="$HAFIFPIX_TOOLS_DIR/$name"
+    [[ -x "$tool" ]] || { echo "ERROR: required tool missing: $tool" >&2; exit 1; }
     cp -L "$tool" "$BIN_DIR/$name"
     chmod u+w "$BIN_DIR/$name"
     echo "    $name"
@@ -180,12 +196,30 @@ while ((${#PENDING[@]} > 0)); do
     done
 done
 
-echo "==> Code signing ($SIGN_IDENTITY)"
+echo "==> Checking bundled architectures and deployment targets"
+report="$CONTENTS/Resources/Binaries.tsv"
+printf 'binary\tarchitecture\tminOS\tdylibVersion\n' > "$report"
+for file in "$CONTENTS/MacOS/HafifPix" "$BIN_DIR"/* "$FW_DIR"/*.dylib; do
+    [[ -f "$file" ]] || continue
+    lipo "$file" -verify_arch arm64
+    info=$(otool -l -arch arm64 "$file")
+    minimum=$(awk '/minos / {print $2; exit}' <<< "$info")
+    version=$(awk '/cmd LC_ID_DYLIB/{id=1} id && /current version/{print $3; exit}' <<< "$info")
+    if ! awk -F. 'NF && ($1 < 15 || ($1 == 15 && !$2 && !$3)) {ok=1} END {exit !ok}' <<< "$minimum"; then
+        echo "Unsupported deployment target for $(basename "$file"): $minimum" >&2
+        exit 1
+    fi
+    printf '%s\tarm64\t%s\t%s\n' "$(basename "$file")" "$minimum" "$version" >> "$report"
+done
+
+echo "==> Code signing"
 sign() { codesign --force --sign "$SIGN_IDENTITY" ${SIGN_FLAGS[@]+"${SIGN_FLAGS[@]}"} "$@"; }
 
 # Sparkle: nested executables first, then the framework (per Sparkle docs).
 SPARKLE_B="$FW_DIR/Sparkle.framework/Versions/B"
-sign "$SPARKLE_B/XPCServices/Downloader.xpc" 2>/dev/null || true
+if [[ -d "$SPARKLE_B/XPCServices/Downloader.xpc" ]]; then
+    sign "$SPARKLE_B/XPCServices/Downloader.xpc"
+fi
 sign "$SPARKLE_B/XPCServices/Installer.xpc"
 sign "$SPARKLE_B/Autoupdate"
 sign "$SPARKLE_B/Updater.app"
@@ -197,6 +231,21 @@ done < <(find "$FW_DIR" -name '*.dylib' -print0)
 while IFS= read -r -d '' bin; do
     sign "$bin"
 done < <(find "$BIN_DIR" -maxdepth 1 -type f -print0)
+echo "==> Recording engine versions"
+MANIFEST="$CONTENTS/Resources/Engines.plist"
+plutil -create xml1 "$MANIFEST"
+for tool in "$BIN_DIR"/*; do
+    [[ -f "$tool" && "$(basename "$tool")" != hafif ]] || continue
+    name=$(basename "$tool")
+    case "$name" in
+        jpegtran|cwebp|gif2webp) flag=-version ;;
+        *) flag=--version ;;
+    esac
+    version=$("$tool" "$flag" 2>&1 | sed -nE '1s/^[^0-9]*([0-9]+(\.[0-9]+)+).*/\1/p' || true)
+    if [[ "$version" =~ ^[0-9]+\.[0-9]+$ ]]; then version="$version.0"; fi
+    plutil -insert "$name" -string "${version:-unknown}" "$MANIFEST"
+done
+
 sign "$CONTENTS/MacOS/HafifPix"
 sign "$APP"
 
@@ -211,4 +260,6 @@ for tool in "$BIN_DIR"/*; do
     fi
 done
 
+codesign --verify --deep --strict "$APP"
+bash scripts/test-cli.sh "$BIN_DIR/hafif"
 echo "==> Done: $APP"

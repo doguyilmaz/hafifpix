@@ -12,6 +12,7 @@ public enum ChainBuilder {
         }
 
         switch format {
+        case .heic, .avif: return []
         case .png:
             if settings.lossyEnabled, settings.isEnabled(.pngquant), ToolRegistry.url(for: .pngquant) != nil {
                 steps.append(PngquantStep())
@@ -44,6 +45,7 @@ public enum ChainBuilder {
                 steps.append(SVGMinifyStep())
             }
         case .webp:
+            if settings.stripWebPMetadata && !settings.resizeEnabled { steps.append(WebPMetadataStep()) }
             if settings.isEnabled(.cwebp), ToolRegistry.url(for: .cwebp) != nil {
                 steps.append(WebPRecompressStep())
             }
@@ -60,96 +62,78 @@ public enum ChainRunner {
         public let bestBytes: Int64
     }
 
-    /// Runs each step against the current best candidate, adopting a step's
-    /// output only if it is strictly smaller AND still decodes correctly with
-    /// unchanged dimensions/frame count. The original file is never touched.
     public static func run(
-        original: URL,
-        format: ImageFormat,
-        context: WorkContext,
+        original: URL, format: ImageFormat, context: WorkContext,
         onStep: @Sendable @escaping (String) -> Void
     ) async throws -> Outcome {
-        let fm = FileManager.default
-        let originalBytes = original.fileSize
-        // Reference for verification; re-captured after an adopted resize so
-        // later steps compare against the new legitimate dimensions.
-        var referenceInfo = format == .svg ? nil : ImageIOCodec.info(of: original)
-
-        var bestURL = original
-        var bestBytes = originalBytes
-        var stepIndex = 0
-
-        for step in ChainBuilder.steps(for: format, settings: context.settings) {
+        let bytes = original.fileSize
+        let reference = format == .svg ? nil : ImageIOCodec.info(of: original)
+        if format != .svg {
+            guard let reference, reference.withinBudget, ContainerChecks.complete(original, format: format) else {
+                throw ImageIOCodec.CodecError.unreadable
+            }
+        }
+        var settings = context.settings
+        let limit = settings.resizeEnabled ? settings.maxDimension : nil
+        let resizing = (reference?.longest ?? 0) > (limit ?? Int.max)
+        if resizing && (reference?.frameCount ?? 0) > 1 && format != .gif { throw ProcessingError.unsupported }
+        if format == .webp && (reference?.frameCount ?? 0) > 1 { throw ProcessingError.unsupported }
+        if !resizing { settings.resizeEnabled = false }
+        if format == .png, (reference?.frameCount ?? 0) > 1 { settings.lossyEnabled = false }
+        if resizing, format == .jpeg || format == .webp {
+            settings.lossyEnabled = false
+            settings.disabledTools.insert(.cwebp)
+        }
+        let steps = ChainBuilder.steps(for: format, settings: settings)
+        guard !steps.isEmpty else { throw ProcessingError.unsupported }
+        var best = original
+        var bestSize = bytes
+        var candidates: [(URL, Int64)] = []
+        for (index, step) in steps.enumerated() {
             try Task.checkCancellation()
             onStep(step.name)
-
-            stepIndex += 1
-            let candidate = context.tempDir.appendingPathComponent("step-\(stepIndex).\(original.pathExtension)")
-            if fm.fileExists(atPath: candidate.path) { try? fm.removeItem(at: candidate) }
-
-            let produced: Bool
-            do {
-                produced = try await step.produce(from: bestURL, to: candidate, context: context)
-            } catch let error as ProcessError {
-                // A single engine failing shouldn't kill the whole file's chain —
-                // mirror the original app, which just skips a misbehaving worker.
-                if case .toolNotFound = error { continue }
-                throw error
-            }
-            guard produced else { continue }
-
-            let candidateBytes = candidate.fileSize
-            guard candidateBytes > 0, candidateBytes < bestBytes else {
-                try? fm.removeItem(at: candidate)
+            let candidate = context.tempDir.appendingPathComponent("step-\(index).\(format.fileExtensions[0])")
+            let stepContext = step.allowsDimensionChange ? context :
+                WorkContext(settings: settings, tempDir: context.tempDir, format: format)
+            guard try await step.produce(from: best, to: candidate, context: stepContext) else {
+                if step.allowsDimensionChange { throw ProcessingError.unsupported }
                 continue
             }
-            guard verify(candidate: candidate, format: format, originalInfo: referenceInfo, step: step) else {
-                try? fm.removeItem(at: candidate)
+            if format == .jpeg, !resizing, let reference, reference.orientation != 1,
+               ImageIOCodec.info(of: candidate)?.orientation != reference.orientation {
+                try ImageIOCodec.restoreJPEGOrientation(reference.orientation, at: candidate)
+            }
+            let size = candidate.fileSize
+            let stripJPEG = step is JpegoptimStep && settings.stripJPEGMetadata
+            let stripPNG = step is OxipngStep && settings.stripPNGMetadata && candidates.isEmpty
+            guard size > 0, size < bestSize || step.allowsDimensionChange || stripJPEG || stripPNG else { continue }
+            if let reference {
+                guard ImageFormat.detect(url: candidate) == format, let info = ImageIOCodec.info(of: candidate),
+                      resizing || reference.orientation == info.orientation,
+                      reference.matches(info, limit: limit),
+                      ImageIOCodec.preservesAlpha(original, info: reference, output: info) else { throw ProcessingError.invalidOutput }
+            }
+            best = candidate
+            bestSize = size
+            candidates.append((candidate, size))
+        }
+        for (url, size) in candidates.reversed() {
+            try Task.checkCancellation()
+            guard format == .svg || ImageIOCodec.verifyDecodable(url) else { continue }
+            if let reference, reference.frameCount > 1, !ImageIOCodec.sameAnimation(original, url) { continue }
+            guard size < bytes || settings.makesCopy else {
+                if resizing { throw ProcessingError.requiresCopy }
                 continue
             }
-
-            bestURL = candidate
-            bestBytes = candidateBytes
-            if step.allowsDimensionChange, format != .svg {
-                referenceInfo = ImageIOCodec.info(of: candidate)
-            }
+            return Outcome(bestURL: url, originalBytes: bytes, bestBytes: size)
         }
-
-        if bestURL == original || bestBytes >= originalBytes {
-            return Outcome(bestURL: nil, originalBytes: originalBytes, bestBytes: originalBytes)
+        if !resizing, !settings.makesCopy && candidates.allSatisfy({ $0.1 >= bytes }) {
+            return Outcome(bestURL: nil, originalBytes: bytes, bestBytes: bytes)
         }
-        return Outcome(bestURL: bestURL, originalBytes: originalBytes, bestBytes: bestBytes)
-    }
-
-    private static func verify(
-        candidate: URL,
-        format: ImageFormat,
-        originalInfo: ImageIOCodec.ImageInfo?,
-        step: any OptimizationStep
-    ) -> Bool {
-        if format == .svg {
-            guard let data = try? Data(contentsOf: candidate),
-                  let doc = try? XMLDocument(data: data, options: []),
-                  doc.rootElement()?.name?.lowercased() == "svg" else {
-                return false
-            }
-            return true
+        guard candidates.isEmpty && !resizing else { throw ProcessingError.invalidOutput }
+        if settings.makesCopy && format != .svg && !ImageIOCodec.verifyDecodable(original) {
+            throw ImageIOCodec.CodecError.unreadable
         }
-
-        guard ImageIOCodec.verifyDecodable(candidate),
-              let newInfo = ImageIOCodec.info(of: candidate) else {
-            return false
-        }
-        if let originalInfo {
-            // Frame count must survive (animation), dimensions too unless resizing.
-            guard newInfo.frameCount == originalInfo.frameCount else { return false }
-            if !step.allowsDimensionChange {
-                guard newInfo.pixelWidth == originalInfo.pixelWidth,
-                      newInfo.pixelHeight == originalInfo.pixelHeight else {
-                    return false
-                }
-            }
-        }
-        return true
+        return Outcome(bestURL: nil, originalBytes: bytes, bestBytes: bytes)
     }
 }

@@ -12,9 +12,16 @@ final class UpdaterModel {
 
     private(set) var canCheckForUpdates = false
 
-    var automaticallyChecksForUpdates: Bool {
-        get { controller.updater.automaticallyChecksForUpdates }
-        set { controller.updater.automaticallyChecksForUpdates = newValue }
+    private(set) var checkInterval: TimeInterval?
+
+    func setCheckInterval(_ interval: TimeInterval?) {
+        let updater = controller.updater
+        guard let interval else {
+            updater.automaticallyChecksForUpdates = false
+            return
+        }
+        updater.updateCheckInterval = interval
+        if !updater.automaticallyChecksForUpdates { updater.automaticallyChecksForUpdates = true }
     }
 
     var automaticallyDownloadsUpdates: Bool {
@@ -28,6 +35,12 @@ final class UpdaterModel {
             updaterDelegate: nil,
             userDriverDelegate: nil
         )
+        controller.updater.publisher(for: \.automaticallyChecksForUpdates)
+            .combineLatest(controller.updater.publisher(for: \.updateCheckInterval))
+            .sink { [weak self] enabled, interval in
+                self?.checkInterval = enabled ? interval : nil
+            }
+            .store(in: &cancellables)
         controller.updater.publisher(for: \.canCheckForUpdates)
             .sink { [weak self] value in
                 self?.canCheckForUpdates = value

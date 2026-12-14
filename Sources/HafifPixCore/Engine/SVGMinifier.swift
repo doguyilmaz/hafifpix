@@ -5,17 +5,22 @@ import Foundation
 /// risky transforms (path rewriting, precision reduction) — correctness first.
 public enum SVGMinifier {
     private static let junkElements: Set<String> = [
-        "metadata", "sodipodi:namedview", "title", "desc",
+        "sodipodi:namedview",
     ]
     private static let junkNamespaces = ["inkscape", "sodipodi", "sketch", "figma", "dc", "cc", "rdf"]
 
     public static func minify(_ data: Data) throws -> Data {
-        let document = try XMLDocument(data: data, options: [.nodePreserveCDATA])
+        let document = try XMLDocument(data: data, options: [.nodePreserveCDATA, .nodePreserveWhitespace, .nodeLoadExternalEntitiesNever])
         guard let root = document.rootElement(), root.name?.lowercased() == "svg" else {
             throw MinifyError.notSVG
         }
 
+        guard document.dtd == nil || document.dtd?.children?.isEmpty != false else { throw MinifyError.verificationFailed }
         clean(element: root)
+        let xml = root.xmlString
+        for prefix in junkNamespaces where !xml.contains("\(prefix):") {
+            root.removeNamespace(forPrefix: prefix)
+        }
 
         var output = root.xmlString(options: [.nodeCompactEmptyElement])
         // XMLDocument can leave runs of whitespace between attributes/tags intact;
@@ -26,7 +31,7 @@ public enum SVGMinifier {
         guard let result = output.data(using: .utf8) else { throw MinifyError.encodingFailed }
 
         // Sanity: the result must still parse and keep the svg root.
-        let reparsed = try XMLDocument(data: result, options: [])
+        let reparsed = try XMLDocument(data: result, options: [.nodeLoadExternalEntitiesNever])
         guard reparsed.rootElement()?.name?.lowercased() == "svg" else {
             throw MinifyError.verificationFailed
         }
@@ -34,16 +39,20 @@ public enum SVGMinifier {
     }
 
     private static func clean(element: XMLElement) {
+        let name = element.localName?.lowercased() ?? ""
+        guard !["text", "tspan", "textpath", "title", "desc", "style", "script", "foreignobject", "metadata"].contains(name),
+              element.attribute(forName: "xml:space")?.stringValue != "preserve" else { return }
         var indicesToRemove: [Int] = []
 
-        for (index, child) in (element.children ?? []).enumerated() {
+        let children = element.children ?? []
+        for (index, child) in children.enumerated() {
             switch child.kind {
             case .comment, .processingInstruction, .DTDKind:
                 indicesToRemove.append(index)
             case .text:
                 if let text = child.stringValue,
                    text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                   (element.children?.count ?? 0) > 1 {
+                   children.count > 1 {
                     indicesToRemove.append(index)
                 }
             case .element:
@@ -68,13 +77,6 @@ public enum SVGMinifier {
             let isJunkNamespaceDecl = junkNamespaces.contains { name == "xmlns:\($0)" }
             if isJunkAttr || isJunkNamespaceDecl {
                 element.removeAttribute(forName: attribute.name!)
-            }
-        }
-
-        // xmlns:foo declarations are namespace nodes, not attributes.
-        for namespace in element.namespaces ?? [] {
-            if let prefix = namespace.name?.lowercased(), junkNamespaces.contains(prefix) {
-                element.removeNamespace(forPrefix: prefix)
             }
         }
     }

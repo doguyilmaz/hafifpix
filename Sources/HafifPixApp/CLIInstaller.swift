@@ -11,6 +11,12 @@ enum CLIInstaller {
         Bundle.main.resourceURL?.appendingPathComponent("bin/hafif").path
     }
 
+    static var managedByBrew: Bool {
+        let path = "/opt/homebrew/bin/hafif"
+        return FileManager.default.isExecutableFile(atPath: path)
+            && URL(fileURLWithPath: path).resolvingSymlinksInPath().path.hasSuffix("/HafifPix.app/Contents/Resources/bin/hafif")
+    }
+
     static var isInstalled: Bool {
         guard let bundled = bundledToolPath,
               let destination = try? FileManager.default.destinationOfSymbolicLink(atPath: targetPath) else {
@@ -29,22 +35,22 @@ enum CLIInstaller {
         // No prompt when the directory is already writable (e.g. Homebrew set
         // up /usr/local/bin for the user). Otherwise ask for admin rights.
         if FileManager.default.isWritableFile(atPath: directory) {
-            try? FileManager.default.removeItem(atPath: targetPath)
             try FileManager.default.createSymbolicLink(atPath: targetPath, withDestinationPath: source)
         } else {
             try runPrivileged([
                 "/bin/mkdir", "-p", directory,
-                "&&", "/bin/ln", "-sf", source, targetPath,
+                "&&", "/bin/test", "!", "-e", targetPath, "&&", "/bin/ln", "-s", source, targetPath,
             ])
         }
     }
 
     static func uninstall() throws {
+        guard isInstalled, let bundled = bundledToolPath else { throw CLIError.installFailed(nil) }
         let directory = (targetPath as NSString).deletingLastPathComponent
         if FileManager.default.isWritableFile(atPath: directory) {
-            try? FileManager.default.removeItem(atPath: targetPath)
+            guard unlink(targetPath) == 0 else { throw CLIError.installFailed(nil) }
         } else {
-            try runPrivileged(["/bin/rm", "-f", targetPath])
+            try runPrivileged(["/bin/sh", "-c", #"test "$(/usr/bin/readlink "$1")" = "$2" && /bin/rm "$1""#, "hafif", targetPath, bundled])
         }
     }
 

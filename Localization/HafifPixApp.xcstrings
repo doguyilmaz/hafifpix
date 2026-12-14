@@ -406,13 +406,77 @@
       "ja" : { "stringUnit" : { "state" : "translated", "value" : "アップデート" } },
       "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "更新" } }
     } },
-    "Automatically check for updates" : { "localizations" : {
-      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Güncellemeleri otomatik denetle" } },
-      "de" : { "stringUnit" : { "state" : "translated", "value" : "Automatisch nach Updates suchen" } },
-      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rechercher automatiquement les mises à jour" } },
-      "es" : { "stringUnit" : { "state" : "translated", "value" : "Buscar actualizaciones automáticamente" } },
-      "ja" : { "stringUnit" : { "state" : "translated", "value" : "自動的にアップデートを確認" } },
-      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "自动检查更新" } }
+    "Check for updates" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Güncellemeleri denetle" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Nach Updates suchen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rechercher les mises à jour" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Buscar actualizaciones" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "アップデートの確認" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "检查更新" } }
+    } },
+    "Manually" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Elle" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Manuell" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Manuellement" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Manualmente" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "手動" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "手动" } }
+    } },
+    "Hourly" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Saatte bir" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Stündlich" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Toutes les heures" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Cada hora" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "1時間ごと" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每小时" } }
+    } },
+    "Every 2 hours" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "2 saatte bir" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Alle 2 Stunden" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Toutes les 2 heures" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Cada 2 horas" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "2時間ごと" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每 2 小时" } }
+    } },
+    "Every 6 hours" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "6 saatte bir" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Alle 6 Stunden" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Toutes les 6 heures" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Cada 6 horas" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "6時間ごと" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每 6 小时" } }
+    } },
+    "Every 12 hours" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "12 saatte bir" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Alle 12 Stunden" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Toutes les 12 heures" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Cada 12 horas" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "12時間ごと" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每 12 小时" } }
+    } },
+    "Daily" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Her gün" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Täglich" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tous les jours" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "A diario" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "毎日" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每天" } }
+    } },
+    "Every 3 days" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "3 günde bir" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Alle 3 Tage" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tous les 3 jours" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Cada 3 días" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "3日ごと" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每 3 天" } }
+    } },
+    "Weekly" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Haftada bir" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Wöchentlich" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Toutes les semaines" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Cada semana" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "毎週" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每周" } }
     } },
     "Automatically download and install updates" : { "localizations" : {
       "tr" : { "stringUnit" : { "state" : "translated", "value" : "Güncellemeleri otomatik indir ve yükle" } },
@@ -423,7 +487,7 @@
       "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "自动下载并安装更新" } }
     } },
     "Metadata" : { "localizations" : {
-      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Meta Veriler" } },
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Üstveriler" } },
       "de" : { "stringUnit" : { "state" : "translated", "value" : "Metadaten" } },
       "fr" : { "stringUnit" : { "state" : "translated", "value" : "Métadonnées" } },
       "es" : { "stringUnit" : { "state" : "translated", "value" : "Metadatos" } },
@@ -431,7 +495,7 @@
       "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "元数据" } }
     } },
     "Strip PNG metadata" : { "localizations" : {
-      "tr" : { "stringUnit" : { "state" : "translated", "value" : "PNG meta verilerini kaldır" } },
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "PNG üstverilerini kaldır" } },
       "de" : { "stringUnit" : { "state" : "translated", "value" : "PNG-Metadaten entfernen" } },
       "fr" : { "stringUnit" : { "state" : "translated", "value" : "Supprimer les métadonnées PNG" } },
       "es" : { "stringUnit" : { "state" : "translated", "value" : "Eliminar metadatos PNG" } },
@@ -447,7 +511,7 @@
       "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Gamma块、颜色描述文件和可选块。网页浏览器期望这些被移除。" } }
     } },
     "Strip JPEG metadata" : { "localizations" : {
-      "tr" : { "stringUnit" : { "state" : "translated", "value" : "JPEG meta verilerini kaldır" } },
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "JPEG üstverilerini kaldır" } },
       "de" : { "stringUnit" : { "state" : "translated", "value" : "JPEG-Metadaten entfernen" } },
       "fr" : { "stringUnit" : { "state" : "translated", "value" : "Supprimer les métadonnées JPEG" } },
       "es" : { "stringUnit" : { "state" : "translated", "value" : "Eliminar metadatos JPEG" } },
@@ -773,6 +837,566 @@
       "es" : { "stringUnit" : { "state" : "translated", "value" : "La salida de cada motor solo se conserva si es más pequeña y se decodifica correctamente. Desactivar motores intercambia sobre todo ahorro por velocidad." } },
       "ja" : { "stringUnit" : { "state" : "translated", "value" : "各エンジンの出力は、より小さく正しくデコードできる場合のみ採用されます。エンジンを無効にすると、主に削減率と引き換えに速度が上がります。" } },
       "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每个引擎的输出只有在更小且能正确解码时才会保留。停用引擎主要是用节省换取速度。" } }
+    } },
+    "Automatic" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Otomatik" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Automatisch" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Automatique" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Automático" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "自動" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "自动" } }
+    } },
+    "Cancel" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "İptal" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Abbrechen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Annuler" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Cancelar" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "キャンセル" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "取消" } }
+    } },
+    "Cancelled" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "İptal edildi" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Abgebrochen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Annulé" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Cancelado" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "キャンセル済み" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已取消" } }
+    } },
+    "Cannot read the original file" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Orijinal dosya okunamadı" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Original nicht lesbar" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Original illisible" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "No se pudo leer el original" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "元のファイルを読み込めません" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法读取原文件" } }
+    } },
+    "Compare" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Karşılaştır" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Vergleichen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Comparer" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Comparar" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "比較" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "对比" } }
+    } },
+    "Copies" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Kopyalar" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Kopien" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Copies" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Copias" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "コピー" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "副本" } }
+    } },
+    "Copies use -hafif. Only overwritten files can be reverted during this session." : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Kopyalara -hafif eklenir. Bu oturumda yalnızca üzerine yazılan dosyalar geri alınabilir." } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Kopien erhalten -hafif. Nur überschriebene Dateien lassen sich in dieser Sitzung wiederherstellen." } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Les copies portent le suffixe -hafif. Seuls les fichiers remplacés sont restaurables pendant cette session." } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Las copias llevan -hafif. Solo puedes restaurar los archivos sobrescritos durante esta sesión." } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "コピーには -hafif が付きます。セッション中は上書きしたファイルのみ復元できます。" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "副本使用 -hafif 后缀。本次会话中仅可还原已覆盖的文件。" } }
+    } },
+    "Copy Details" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Ayrıntıları Kopyala" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Details kopieren" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Copier les détails" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Copiar detalles" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "詳細をコピー" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "复制详情" } }
+    } },
+    "Details" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Ayrıntılar" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Details" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Détails" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Detalles" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "詳細" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "详情" } }
+    } },
+    "Enable lossy compression for JPEG, HEIC or AVIF" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "JPEG, HEIC veya AVIF için kayıplı sıkıştırmayı açın" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Für JPEG, HEIC oder AVIF verlustbehaftete Komprimierung einschalten" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Activez la compression avec perte pour JPEG, HEIC ou AVIF" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Activa la compresión con pérdida para JPEG, HEIC o AVIF" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "JPEG・HEIC・AVIF では非可逆圧縮を有効にしてください" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "JPEG、HEIC 或 AVIF 需要启用有损压缩" } }
+    } },
+    "Failed" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Başarısız" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Fehler" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Échecs" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Fallidos" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "失敗" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "失败" } }
+    } },
+    "Inactive" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Etkin değil" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Inaktiv" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Inactif" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Inactivo" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "無効" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未启用" } }
+    } },
+    "Keep metadata for orientation, copyright and color information." : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Yön, telif hakkı ve renk bilgisi için üstverileri koruyun." } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Metadaten für Ausrichtung, Urheberrecht und Farbe behalten." } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Conservez les métadonnées pour l’orientation, les droits et la couleur." } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Conserva los metadatos de orientación, derechos y color." } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "向き、著作権、色情報にはメタデータが必要です。" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保留方向、版权和颜色元数据。" } }
+    } },
+    "Lower CPU use for large batches." : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Toplu işlemlerde daha düşük işlemci kullanımı." } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Weniger CPU-Last bei großen Mengen." } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Moins de charge CPU pour les grands lots." } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Menor uso de CPU en lotes grandes." } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "大量処理の CPU 負荷を軽減します。" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "降低批处理的 CPU 占用。" } }
+    } },
+    "Managed by Homebrew" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Homebrew tarafından yönetiliyor" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Von Homebrew verwaltet" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Géré par Homebrew" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Gestionado por Homebrew" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "Homebrew で管理" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "由 Homebrew 管理" } }
+    } },
+    "Next to original" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Orijinalin yanında" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Neben dem Original" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "À côté de l’original" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Junto al original" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "元のファイルと同じ場所" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "与原文件同目录" } }
+    } },
+    "No supported image or unreadable input" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Desteklenen bir görsel bulunamadı veya dosya okunamadı" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Kein unterstütztes Bild oder Datei nicht lesbar" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucune image prise en charge ou fichier illisible" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Imagen no compatible o archivo ilegible" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "対応画像がないか、読み込めません" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有支持的图像或无法读取文件" } }
+    } },
+    "Only smaller verified results can replace originals." : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Yalnızca daha küçük ve doğrulanmış sonuçlar orijinalin yerini alır." } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Nur kleinere geprüfte Dateien ersetzen Originale." } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Seuls les fichiers vérifiés et plus petits remplacent les originaux." } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Solo los archivos verificados más pequeños reemplazan originales." } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "検証済みで小さいファイルのみ上書きします。" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅用已验证且更小的文件替换原件。" } }
+    } },
+    "Original" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Orijinal" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Original" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Original" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Original" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "オリジナル" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "原件" } }
+    } },
+    "Output Folder…" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Çıktı Klasörü…" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Zielordner…" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Dossier de sortie…" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Carpeta de salida…" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "出力先…" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "输出文件夹…" } }
+    } },
+    "Overwrite" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Üzerine yaz" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Überschreiben" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Remplacer" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Sobrescribir" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "上書き" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "覆盖" } }
+    } },
+    "Paste Images" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Görselleri Yapıştır" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Bilder einsetzen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Coller les images" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Pegar imágenes" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "画像をペースト" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "粘贴图像" } }
+    } },
+    "Profile" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Profil" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Profil" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Profil" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Perfil" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "プロファイル" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "预设" } }
+    } },
+    "Ready" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Hazır" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Bereit" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Prêt" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Listo" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "準備完了" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "就绪" } }
+    } },
+    "Reset" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Sıfırla" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Zurücksetzen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Réinitialiser" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Restablecer" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "リセット" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重置" } }
+    } },
+    "Retry" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Yeniden Dene" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Wiederholen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Réessayer" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Reintentar" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "再試行" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重试" } }
+    } },
+    "Review Before Saving…" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Kaydetmeden Önce İncele…" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Vor dem Sichern prüfen…" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Vérifier avant d’enregistrer…" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Revisar antes de guardar…" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "保存前に確認…" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存前预览…" } }
+    } },
+    "Save a copy" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Kopya kaydet" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Kopie sichern" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Enregistrer une copie" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Guardar copia" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "コピーを保存" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存副本" } }
+    } },
+    "Scanning…" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Taranıyor…" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Suche…" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Analyse…" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Escaneando…" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "検索中…" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在扫描…" } }
+    } },
+    "Show Details" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Ayrıntıları Göster" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Details einblenden" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Afficher les détails" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Mostrar detalles" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "詳細を表示" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示详情" } }
+    } },
+    "Skipped" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Atlandı" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Übersprungen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ignorés" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Omitidos" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "スキップ" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已跳过" } }
+    } },
+    "Stop Watching" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "İzlemeyi Durdur" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Überwachung beenden" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Arrêter la surveillance" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Dejar de observar" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "監視を停止" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "停止监视" } }
+    } },
+    "Strip WebP metadata" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "WebP üstverilerini kaldır" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "WebP-Metadaten entfernen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Supprimer les métadonnées WebP" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Quitar metadatos WebP" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "WebP のメタデータを削除" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "移除 WebP 元数据" } }
+    } },
+    "Target file size" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Hedef dosya boyutu" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Zielgröße" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Taille cible" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Tamaño objetivo" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "目標ファイルサイズ" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "目标文件大小" } }
+    } },
+    "Unavailable" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Kullanılamıyor" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Nicht verfügbar" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Indisponible" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "No disponible" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "利用不可" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "不可用" } }
+    } },
+    "Watch Folder…" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Klasör İzle…" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Ordner überwachen…" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Surveiller un dossier…" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Observar carpeta…" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "フォルダを監視…" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "监视文件夹…" } }
+    } },
+    "Zoom" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Yakınlaştır" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Zoom" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Zoom" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Zoom" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "拡大" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "缩放" } }
+    } },
+    "State" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Durum" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Status" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "État" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Estado" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "状態" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "状态" } }
+    } },
+    "Keep folder structure" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Klasör yapısını koru" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Ordnerstruktur beibehalten" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Conserver l’arborescence des dossiers" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Conservar la estructura de carpetas" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "フォルダ構成を保持" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保留文件夹结构" } }
+    } },
+    "Save only smaller copies" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Yalnızca daha küçük kopyaları kaydet" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Nur kleinere Kopien sichern" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "N’enregistrer que les copies plus petites" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Guardar solo las copias más pequeñas" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "小さくなるコピーのみ保存" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅保存更小的副本" } }
+    } },
+    "Skip copies that are the same size or larger. Background removal always saves a PNG." : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Aynı boyutta veya daha büyük kopyaları atlar. Arka plan kaldırma her zaman PNG kaydeder." } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Gleich große oder größere Kopien überspringen. Beim Entfernen des Hintergrunds wird immer ein PNG gesichert." } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ignorer les copies de taille égale ou supérieure. La suppression de l’arrière-plan enregistre toujours un PNG." } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Omite las copias de igual o mayor tamaño. Al quitar el fondo siempre se guarda un PNG." } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "同じサイズ以上になるコピーはスキップします。背景の削除では常にPNGが保存されます。" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "跳过大小相同或更大的副本。移除背景时始终保存为 PNG。" } }
+    } },
+    "Show in Finder" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Finder'da Göster" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Im Finder zeigen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Afficher dans le Finder" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Mostrar en el Finder" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "Finderに表示" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在访达中显示" } }
+    } },
+    "Show only failures" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Yalnızca başarısızları göster" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Nur Fehler anzeigen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Afficher uniquement les échecs" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Mostrar solo los fallidos" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "失敗のみ表示" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅显示失败项" } }
+    } },
+    "Show all files" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Tüm dosyaları göster" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Alle Dateien anzeigen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Afficher tous les fichiers" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Mostrar todos los archivos" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "すべてのファイルを表示" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示所有文件" } }
+    } },
+    "Custom" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Özel" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Eigene" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Personnalisé" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Personalizado" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "カスタム" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "自定" } }
+    } },
+    "Output" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Çıktı" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Ausgabe" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Sortie" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Salida" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "出力" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "输出" } }
+    } },
+    "Choose Folder…" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Klasör Seç…" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Ordner auswählen…" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Choisir un dossier…" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Seleccionar carpeta…" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "フォルダを選択…" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选取文件夹…" } }
+    } },
+    "No failed files" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Başarısız dosya yok" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Keine fehlgeschlagenen Dateien" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucun fichier en échec" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "No hay archivos fallidos" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "失敗したファイルはありません" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有失败的文件" } }
+    } },
+    "Keep subfolders inside the output folder." : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Alt klasörleri çıktı klasörünün içinde korur." } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Unterordner im Zielordner beibehalten." } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Conserver les sous-dossiers dans le dossier de sortie." } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Conserva las subcarpetas dentro de la carpeta de salida." } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "出力先フォルダ内でサブフォルダ構成を保持します。" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在输出文件夹中保留子文件夹。" } }
+    } },
+    "Save Profile…" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Profili Kaydet…" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Profil speichern…" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Enregistrer le profil…" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Guardar perfil…" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "プロファイルを保存…" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存配置文件…" } }
+    } },
+    "Save Profile" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Profili Kaydet" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Profil speichern" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Enregistrer le profil" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Guardar perfil" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "プロファイルを保存" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存配置文件" } }
+    } },
+    "Profile name" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Profil adı" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Profilname" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Nom du profil" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Nombre del perfil" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "プロファイル名" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "配置文件名称" } }
+    } },
+    "Save" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Kaydet" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Speichern" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Enregistrer" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Guardar" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "保存" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存" } }
+    } },
+    "Delete Profile…" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Profili Sil…" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Profil löschen…" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Supprimer le profil…" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Eliminar perfil…" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "プロファイルを削除…" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "删除配置文件…" } }
+    } },
+    "Delete Profile" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Profili Sil" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Profil löschen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Supprimer le profil" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Eliminar perfil" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "プロファイルを削除" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "删除配置文件" } }
+    } },
+    "Delete" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Sil" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Löschen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Supprimer" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Eliminar" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "削除" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "删除" } }
+    } },
+    "A profile with this name already exists." : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Bu ada sahip bir profil zaten var." } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Ein Profil mit diesem Namen existiert bereits." } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Un profil portant ce nom existe déjà." } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Ya existe un perfil con este nombre." } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "この名前のプロファイルは既に存在します。" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已存在同名的配置文件。" } }
+    } },
+    "Profiles always save copies and keep your current destination." : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Profiller her zaman kopya kaydeder ve geçerli hedefi korur." } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Profile speichern immer Kopien und behalten das aktuelle Ziel bei." } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Les profils enregistrent toujours des copies et conservent la destination actuelle." } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Los perfiles siempre guardan copias y mantienen el destino actual." } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "プロファイルは常にコピーを保存し、現在の保存先を維持します。" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "配置文件始终保存副本，并保留当前的目标位置。" } }
+    } },
+    "Pause Queue" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Kuyruğu Duraklat" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Warteschlange pausieren" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Mettre la file en pause" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Pausar cola" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "キューを一時停止" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "暂停队列" } }
+    } },
+    "Resume Queue" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Kuyruğa Devam Et" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Warteschlange fortsetzen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Reprendre la file" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Reanudar cola" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "キューを再開" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "继续队列" } }
+    } },
+    "Paused" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Duraklatıldı" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Pausiert" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "En pause" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "En pausa" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "一時停止中" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已暂停" } }
+    } },
+    "Find files" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Dosya bul" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Dateien suchen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Rechercher des fichiers" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Buscar archivos" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "ファイルを検索" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "查找文件" } }
+    } },
+    "No matching files" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Eşleşen dosya yok" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Keine passenden Dateien" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Aucun fichier correspondant" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "No hay archivos coincidentes" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "一致するファイルがありません" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有匹配的文件" } }
+    } },
+    "Copy Files" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Dosyaları Kopyala" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Dateien kopieren" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Copier les fichiers" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Copiar archivos" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "ファイルをコピー" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "拷贝文件" } }
+    } },
+    "Export Results…" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Sonuçları Dışa Aktar…" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Ergebnisse exportieren…" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Exporter les résultats…" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Exportar resultados…" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "結果を書き出す…" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "导出结果…" } }
+    } },
+    "Minimum savings" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Minimum kazanç" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Mindestersparnis" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Gain minimal" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Ahorro mínimo" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "最小削減率" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最小节省" } }
+    } },
+    "Drag to compare" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Karşılaştırmak için sürükleyin" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Zum Vergleichen ziehen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Faire glisser pour comparer" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Arrastra para comparar" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "ドラッグして比較" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "拖动以对比" } }
+    } },
+    "Show original" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Orijinali göster" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Original anzeigen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Afficher l’original" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Mostrar original" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "オリジナルを表示" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示原图" } }
+    } },
+    "Show result" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Sonucu göster" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Ergebnis anzeigen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Afficher le résultat" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Mostrar resultado" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "結果を表示" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示结果" } }
+    } },
+    "Fit" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Sığdır" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Einpassen" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ajuster" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Ajustar" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "フィット" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "适应" } }
     } }
   }
 }

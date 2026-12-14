@@ -22,10 +22,8 @@ under its own license; full texts are available at the linked projects.
 | libpng | libpng/zlib |
 | libjpeg-turbo | BSD / IJG / zlib |
 | Little-CMS 2 | MIT |
-| libtiff | libtiff (MIT-like) |
 | giflib | MIT |
-| zstd | BSD |
-| xz (liblzma) | 0BSD |
+| libwebp, libsharpyuv | BSD-3-Clause |
 
 Because GPL-licensed engines are distributed inside the app bundle, HafifPix
 itself is distributed under the GNU GPL v3 (see LICENSE). The engines run as

@@ -30,6 +30,12 @@ public enum ExternalTool: String, CaseIterable, Sendable {
 }
 
 public enum ToolRegistry {
+    public static let versions: [String: String] = {
+        guard let url = Bundle.main.url(forResource: "Engines", withExtension: "plist"),
+              let data = try? Data(contentsOf: url) else { return [:] }
+        return (try? PropertyListDecoder().decode([String: String].self, from: data)) ?? [:]
+    }()
+
     /// Cached lookups; tools don't move while the app runs.
     private static let cache: [ExternalTool: URL] = {
         var result: [ExternalTool: URL] = [:]

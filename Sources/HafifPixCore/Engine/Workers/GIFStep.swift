@@ -19,7 +19,7 @@ public struct GifsicleStep: OptimizationStep {
             let lossiness = min(200, max(20, (100 - context.settings.gifQuality) * 2))
             args.append("--lossy=\(lossiness)")
         }
-        args.append(contentsOf: ["--no-comments", "--no-names", "-o", output.path, input.path])
+        args += ["-o", output.path, input.path]
 
         let result = try await ProcessRunner.run(tool, arguments: args)
         guard result.exitCode == 0 else {

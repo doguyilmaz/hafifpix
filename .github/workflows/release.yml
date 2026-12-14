@@ -1,6 +1,6 @@
 name: Release
 
-# Push a version tag to ship: git tag v1.0.1 && git push --tags
+# Push only the release tag to ship a version.
 # The tag is the single source of truth for the version — Info.plist is
 # stamped from it before building.
 on:
@@ -18,12 +18,12 @@ jobs:
     steps:
       - name: Verify SDK generation
         run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || exit 1
           xcodebuild -version
           xcrun --show-sdk-version
       - uses: actions/checkout@v4
-
-      - name: Install optimizer engines
-        run: brew install oxipng pngquant mozjpeg jpegoptim gifsicle webp
+        with:
+          persist-credentials: false
 
       - name: Import signing certificate
         env:
@@ -45,15 +45,19 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" Resources/Info.plist
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VERSION" Resources/Info.plist
-
-      - name: Test
-        run: swift test
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $((100000 + GITHUB_RUN_NUMBER))" Resources/Info.plist
 
       - name: Build signed DMG
         env:
           SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
-        run: make dmg
+        run: |
+          test -n "$SIGN_IDENTITY" && test "$SIGN_IDENTITY" != "-" || exit 1
+          make dmg
+          codesign --verify --deep --strict dist/HafifPix.app
+          codesign --verify --strict dist/HafifPix-*.dmg
+
+      - name: Test with packaged engines
+        run: HAFIFPIX_TOOLS_DIR="$PWD/dist/HafifPix.app/Contents/Resources/bin" swift test -c release
 
       - name: Notarize and staple
         env:
@@ -65,6 +69,7 @@ jobs:
             --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" \
             --password "$NOTARY_PASSWORD" --wait
           xcrun stapler staple dist/HafifPix-*.dmg
+          xcrun stapler validate dist/HafifPix-*.dmg
 
       - name: Generate signed appcast
         env:
@@ -73,20 +78,25 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           rm -rf dist/release && mkdir -p dist/release
           cp "dist/HafifPix-$VERSION.dmg" dist/release/
-          KEY_FILE="$RUNNER_TEMP/sparkle_key"
-          printf '%s' "$SPARKLE_KEY" > "$KEY_FILE"
-          .build/artifacts/sparkle/Sparkle/bin/generate_appcast dist/release \
-            --ed-key-file "$KEY_FILE" \
+          tools=.build/artifacts/sparkle/Sparkle/bin
+          printf '%s' "$SPARKLE_KEY" | "$tools/generate_appcast" dist/release \
+            --ed-key-file - \
             --download-url-prefix "https://github.com/doguyilmaz/hafifpix/releases/download/${GITHUB_REF_NAME}/"
-          rm "$KEY_FILE"
+          printf '%s' "$SPARKLE_KEY" | "$tools/sign_update" --verify --ed-key-file - dist/release/appcast.xml
 
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
+          notes="$RUNNER_TEMP/release-notes.md"
+          awk -v version="${GITHUB_REF_NAME#v}" '
+            /^## / { if (found) exit; found = ($2 == version); next }
+            found { print }
+          ' CHANGELOG.md > "$notes"
+          test -s "$notes"
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
             dist/release/HafifPix-*.dmg dist/release/appcast.xml \
-            --title "HafifPix-${GITHUB_REF_NAME#v}" --generate-notes
+            --title "HafifPix-${GITHUB_REF_NAME#v}" --notes-file "$notes"
 
       # Publishes the Homebrew cask. Runs last and hashes the DMG that was
       # uploaded rather than the one make dmg built: stapling the notarization
@@ -99,4 +109,9 @@ jobs:
       - name: Update Homebrew tap
         env:
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
-        run: ./scripts/update-tap.sh "${GITHUB_REF_NAME#v}" dist/release/HafifPix-*.dmg
+        run: |
+          if ! GH_TOKEN="$HOMEBREW_TAP_GITHUB_TOKEN" gh api "repos/${GITHUB_REPOSITORY_OWNER}/homebrew-tap" --jq '.permissions.push' | grep -qx true; then
+            echo "::warning::Tap access unavailable. Run make tap V=${GITHUB_REF_NAME#v} with an authorized account."
+            exit 0
+          fi
+          ./scripts/update-tap.sh "${GITHUB_REF_NAME#v}" dist/release/HafifPix-*.dmg

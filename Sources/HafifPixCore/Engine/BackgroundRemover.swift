@@ -7,9 +7,13 @@ import UniformTypeIdentifiers
 /// the same on-device model behind "copy subject" in Photos and Preview.
 /// Output is a PNG with alpha next to the original; sources are never touched.
 public enum BackgroundRemover {
+    private static let renderContext = CIContext(options: [.cacheIntermediates: false])
+
     public static func removeBackground(from url: URL, output: URL) throws {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+        try Task.checkCancellation()
+        guard let info = ImageIOCodec.info(of: url), info.withinBudget, info.frameCount == 1,
+              let format = ImageFormat.detect(url: url), ContainerChecks.complete(url, format: format),
+              let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) else {
             throw RemovalError.renderFailed
         }
 
@@ -17,12 +21,31 @@ public enum BackgroundRemover {
         // beats any ML model there (crisp edges, keeps enclosed regions).
         // Photos have varied borders: Vision's subject-lift model handles those.
         let result: CGImage
-        if let flat = try flatBackgroundRemoval(of: image) {
+        let probe = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+            kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 96,
+        ] as CFDictionary)
+        let likelyPhoto = probe.flatMap { sample -> Bool? in
+            guard sample.width > 8 && sample.height > 8,
+                  let buffer = CGContext(data: nil, width: sample.width, height: sample.height, bitsPerComponent: 8,
+                                         bytesPerRow: sample.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+                  let data = buffer.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+            buffer.draw(sample, in: CGRect(x: 0, y: 0, width: sample.width, height: sample.height))
+            let corners = [0, sample.width - 1, sample.width * (sample.height - 1), sample.width * sample.height - 1]
+            return (0..<3).contains { c in
+                let values = corners.map { Int(data[$0 * 4 + c]) }
+                return values.max()! - values.min()! > 70
+            }
+        } ?? false
+        if !likelyPhoto, info.orientation == 1,
+           let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
+           let flat = try flatBackgroundRemoval(of: image) {
             result = flat
         } else {
             result = try visionRemoval(of: url)
         }
 
+        try Task.checkCancellation()
         try ImageIOCodec.encode(images: [result], to: .png, quality: 100, output: output)
         guard ImageIOCodec.verifyDecodable(output) else {
             throw RemovalError.renderFailed
@@ -46,8 +69,7 @@ public enum BackgroundRemover {
         )
 
         let ciImage = CIImage(cvPixelBuffer: buffer)
-        let context = CIContext()
-        guard let cgImage = context.createCGImage(ciImage, from: ciImage.extent) else {
+        guard let cgImage = renderContext.createCGImage(ciImage, from: ciImage.extent) else {
             throw RemovalError.renderFailed
         }
         return cgImage
@@ -61,16 +83,23 @@ public enum BackgroundRemover {
         let height = image.height
         guard width > 2, height > 2, width * height <= 64_000_000 else { return nil }
 
-        var pixels = [UInt8](repeating: 0, count: width * height * 4)
         let colorSpace = CGColorSpaceCreateDeviceRGB()
         guard let context = CGContext(
-            data: &pixels, width: width, height: height,
+            data: nil, width: width, height: height,
             bitsPerComponent: 8, bytesPerRow: width * 4, space: colorSpace,
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else { return nil }
+        ), let data = context.data else { return nil }
+        let pixels = data.assumingMemoryBound(to: UInt8.self)
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
 
         @inline(__always) func offset(_ x: Int, _ y: Int) -> Int { (y * width + x) * 4 }
+
+        if [0, width - 1, width * (height - 1), width * height - 1].allSatisfy({ pixels[$0 * 4 + 3] == 0 }) {
+            guard (0..<(width * height)).contains(where: { pixels[$0 * 4 + 3] != 0 }) else {
+                throw RemovalError.noSubjectFound
+            }
+            return image
+        }
 
         // Flat background test: all four corners agree on one color.
         // (Subjects often touch the edges; corners are the reliable signal.)
@@ -109,87 +138,79 @@ public enum BackgroundRemover {
             return dr * dr + dg * dg + db * db
         }
 
-        // BFS flood fill from all border pixels within tolerance.
-        var removed = [Bool](repeating: false, count: width * height)
-        var queue = [Int]()
-        queue.reserveCapacity(width * 4)
+        // Reuse one byte per pixel across flood fill, component cleanup and the two edge passes.
+        enum Pixel: UInt8 { case unknown, removed, subject, innerEdge, outerEdge }
+        var mask = [Pixel](repeating: .unknown, count: width * height)
+        var queue = [Int32]()
+        queue.reserveCapacity(2 * (width + height))
+
+        @inline(__always) func enqueue(_ index: Int, background: Bool) {
+            guard mask[index] == .unknown, !background || distance(index * 4) < tolerance else { return }
+            mask[index] = background ? .removed : .subject
+            queue.append(Int32(index))
+        }
+        @inline(__always) func expand(_ index: Int, background: Bool) {
+            let x = index % width
+            if x > 0 { enqueue(index - 1, background: background) }
+            if x + 1 < width { enqueue(index + 1, background: background) }
+            if index >= width { enqueue(index - width, background: background) }
+            if index + width < mask.count { enqueue(index + width, background: background) }
+        }
         for x in 0..<width {
-            for y in [0, height - 1] {
-                let index = y * width + x
-                if !removed[index], distance(index * 4) < tolerance { removed[index] = true; queue.append(index) }
-            }
+            enqueue(x, background: true)
+            enqueue((height - 1) * width + x, background: true)
         }
         for y in 0..<height {
-            for x in [0, width - 1] {
-                let index = y * width + x
-                if !removed[index], distance(index * 4) < tolerance { removed[index] = true; queue.append(index) }
-            }
+            enqueue(y * width, background: true)
+            enqueue(y * width + width - 1, background: true)
         }
 
-        var head = 0
-        while head < queue.count {
-            let index = queue[head]; head += 1
-            let x = index % width, y = index / width
-            for (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)] {
-                guard nx >= 0, nx < width, ny >= 0, ny < height else { continue }
-                let n = ny * width + nx
-                if !removed[n], distance(n * 4) < tolerance {
-                    removed[n] = true
-                    queue.append(n)
-                }
-            }
-        }
-
-        // Speck cleanup: small surviving islands whose color is still close to
-        // the background are residue (soft halos, dust), not subject. The real
-        // subject is a large connected component and is never touched.
-        var componentID = [Int](repeating: -1, count: width * height)
-        var component = 0
-        for start in 0..<(width * height) where !removed[start] && componentID[start] == -1 {
-            var members = [start]
+        let maxSpeck = max(64, mask.count / 2000)
+        func fill(background: Bool) throws {
             var head = 0
-            componentID[start] = component
             var nearBackground = 0
-            while head < members.count {
-                let index = members[head]; head += 1
-                if distance(index * 4) < tolerance * 6 { nearBackground += 1 }
-                let x = index % width, y = index / width
-                for (nx, ny) in [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)] {
-                    guard nx >= 0, nx < width, ny >= 0, ny < height else { continue }
-                    let n = ny * width + nx
-                    if !removed[n], componentID[n] == -1 {
-                        componentID[n] = component
-                        members.append(n)
-                    }
+            var large = background
+            while head < queue.count {
+                let index = Int(queue[head])
+                head += 1
+                if !large && distance(index * 4) < tolerance * 6 { nearBackground += 1 }
+                expand(index, background: background)
+                if queue.count >= maxSpeck { large = true }
+                // Only a small island needs its full list of pixels for possible removal.
+                if head == 65536 {
+                    try Task.checkCancellation()
+                    queue.removeFirst(head)
+                    head = 0
                 }
             }
-            let maxSpeck = max(64, width * height / 2000)
-            if members.count < maxSpeck, Double(nearBackground) / Double(members.count) > 0.6 {
-                for index in members { removed[index] = true }
+            if !large && nearBackground * 5 > queue.count * 3 {
+                for index in queue { mask[Int(index)] = .removed }
             }
-            component += 1
+            queue.removeAll(keepingCapacity: true)
         }
+        try fill(background: true)
+        for start in mask.indices where mask[start] == .unknown {
+            enqueue(start, background: false)
+            try fill(background: false)
+        }
+        guard mask.contains(.subject) else { throw RemovalError.noSubjectFound }
 
-        // Edge band: pixels within 2px of the removed region hold the source's
-        // anti-aliasing, i.e. a blend of subject color and background.
-        var band = [Bool](repeating: false, count: width * height)
-        for pass in 0..<2 {
-            var next = [Int]()
-            for index in 0..<(width * height) where !removed[index] && !band[index] {
+        // Each pass only reads the previous label, so no second mask is needed.
+        for (source, target) in [(Pixel.removed, Pixel.innerEdge), (.innerEdge, .outerEdge)] {
+            try Task.checkCancellation()
+            for index in mask.indices where mask[index] == .subject {
                 let x = index % width, y = index / width
                 inner: for dy in -1...1 {
                     for dx in -1...1 where dx != 0 || dy != 0 {
                         let nx = x + dx, ny = y + dy
                         guard nx >= 0, nx < width, ny >= 0, ny < height else { continue }
-                        let n = ny * width + nx
-                        if pass == 0 ? removed[n] : band[n] {
-                            next.append(index)
+                        if mask[ny * width + nx] == source {
+                            mask[index] = target
                             break inner
                         }
                     }
                 }
             }
-            for index in next { band[index] = true }
         }
 
         // Apply mask. Band pixels get color decontamination: un-blend the
@@ -197,9 +218,9 @@ public enum BackgroundRemover {
         // this is what kills the white fringe line on the rim.
         for index in 0..<(width * height) {
             let o = index * 4
-            if removed[index] {
+            if mask[index] == .removed {
                 pixels[o] = 0; pixels[o + 1] = 0; pixels[o + 2] = 0; pixels[o + 3] = 0
-            } else if band[index] {
+            } else if mask[index] != .subject {
                 let d = (Double(distance(o)) / 3.0).squareRoot()
                 let bgShare = max(0.0, 1.0 - d / 170.0)
                 if bgShare >= 0.999 {
@@ -217,19 +238,6 @@ public enum BackgroundRemover {
         }
 
         return context.makeImage()
-    }
-
-    /// photo.jpg becomes photo-nobg.png (never clobbers existing files).
-    public static func outputURL(for url: URL) -> URL {
-        let dir = url.deletingLastPathComponent()
-        let stem = url.deletingPathExtension().lastPathComponent
-        var candidate = dir.appendingPathComponent("\(stem)-nobg.png")
-        var counter = 1
-        while FileManager.default.fileExists(atPath: candidate.path) {
-            candidate = dir.appendingPathComponent("\(stem)-nobg-\(counter).png")
-            counter += 1
-        }
-        return candidate
     }
 
     public enum RemovalError: Error, LocalizedError {

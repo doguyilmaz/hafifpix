@@ -6,7 +6,7 @@ let package = Package(
     defaultLocalization: "en",
     platforms: [.macOS(.v15)],
     dependencies: [
-        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.6.0"),
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.11.0"),
     ],
     targets: [
         .target(
@@ -28,6 +28,10 @@ let package = Package(
         .testTarget(
             name: "HafifPixCoreTests",
             dependencies: ["HafifPixCore"]
+        ),
+        .testTarget(
+            name: "HafifPixAppTests",
+            dependencies: ["HafifPixApp", "HafifPixCore"]
         ),
     ]
 )

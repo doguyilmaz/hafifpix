@@ -9,28 +9,49 @@ struct StatusBarView: View {
     @State private var dimensionsCache: [String: String] = [:]
 
     var body: some View {
+        let summary = statusText
         HStack(spacing: 10) {
-            if model.isBusy {
-                ProgressView()
-                    .controlSize(.small)
+            if model.scanCount > 0 || model.preview != nil {
+                ProgressView().controlSize(.small)
+            } else if model.totals.active > 0 {
+                ProgressView(value: Double(model.entries.count - model.totals.active),
+                             total: Double(max(1, model.entries.count)))
+                    .frame(width: 82)
             }
 
-            Text(statusText)
+            Text(summary)
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .truncationMode(.tail)
+                .help(summary)
 
-            Spacer(minLength: 20)
+            if model.isBusy {
+                if model.totals.active > 0 || model.paused {
+                    Button { model.togglePause() } label: {
+                        Label(model.paused ? L("Resume Queue") : L("Pause Queue"),
+                              systemImage: model.paused ? "play.fill" : "pause.fill")
+                    }
+                    .labelStyle(.iconOnly)
+                    .help(model.paused ? L("Resume Queue") : L("Pause Queue"))
+                }
+                Button(L("Cancel")) { model.cancel() }
+            } else if model.visibleTotals.failed + model.visibleTotals.cancelled > 0 {
+                Button(L("Retry")) { model.again(failedOnly: true) }
+            }
+            Spacer(minLength: 8)
 
             selectionDetail
 
             if !ToolRegistry.missingTools.isEmpty {
                 let count = ToolRegistry.missingTools.count
-                Label(L("\(count) engines unavailable"), systemImage: "exclamationmark.triangle")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
-                    .help(L("Missing: \(ToolRegistry.missingTools.map(\.rawValue).joined(separator: ", "))"))
+                Label {
+                    Text(L("\(count) engines unavailable"))
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
+                }
+                .font(.caption)
+                .help(L("Missing: \(ToolRegistry.missingTools.map(\.rawValue).joined(separator: ", "))"))
             }
         }
         .padding(.horizontal, 14)
@@ -42,19 +63,19 @@ struct StatusBarView: View {
     }
 
     private var selectedEntries: [AppModel.Entry] {
-        model.entries.filter { selection.contains($0.id) }
+        model.selected(selection)
     }
 
     @ViewBuilder
     private var selectionDetail: some View {
         let selected = selectedEntries
         if selected.count == 1, let entry = selected.first {
-            let cacheKey = "\(entry.id)-\(entry.currentBytes)"
+            let cacheKey = "\(entry.jobID.raw)-\(entry.currentBytes)-\(entry.resultURL.lastPathComponent)"
             HStack(spacing: 8) {
                 Button {
-                    NSWorkspace.shared.activateFileViewerSelecting([entry.url])
+                    NSWorkspace.shared.activateFileViewerSelecting([entry.resultURL])
                 } label: {
-                    Text((entry.url.path as NSString).abbreviatingWithTildeInPath)
+                    Text((entry.resultURL.path as NSString).abbreviatingWithTildeInPath)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -76,10 +97,11 @@ struct StatusBarView: View {
             .layoutPriority(1)
             .task(id: cacheKey) {
                 guard dimensionsCache[cacheKey] == nil else { return }
-                let url = entry.url
+                let url = entry.resultURL
                 let info = await Task.detached { ImageIOCodec.info(of: url) }.value
                 if let info {
-                    dimensionsCache[cacheKey] = "\(info.pixelWidth)×\(info.pixelHeight)"
+                    if dimensionsCache.count >= 128 { dimensionsCache.removeAll(keepingCapacity: true) }
+                    dimensionsCache[cacheKey] = "\(info.width)×\(info.height)"
                 }
             }
         } else if selected.count > 1 {
@@ -92,23 +114,21 @@ struct StatusBarView: View {
     }
 
     private var statusText: String {
-        if model.isBusy {
-            return L("Optimizing… \(model.inFlightCount) files remaining")
-        }
-        if let totals = model.totals, totals.saved > 0 {
-            let percent = Formatting.savings(original: totals.original, new: totals.original - totals.saved)
-            return L("Saved \(Formatting.bytes(totals.saved)) out of \(Formatting.bytes(totals.original)) (\(percent))")
-        }
-        // Files processed but nothing shrank: say that instead of leaving
-        // the settings hint up. The hint belongs to the empty state only.
-        let finished = model.entries.filter { status in
-            if case .pending = status.status { return false }
-            if case .running = status.status { return false }
-            return true
-        }
-        if !finished.isEmpty {
-            return L("Already optimized (\(finished.count) files)")
-        }
-        return model.settings.summaryLine
+        let totals = model.isBusy ? model.totals : model.visibleTotals
+        if model.preview != nil { return L("Preview") }
+        if model.scanCount > 0 { return "\(L("Scanning…")) \(model.found) · \(L("Skipped")) \(model.scanSkipped)" }
+        if model.paused { return L("Paused") + " · " + String(totals.active) }
+        if totals.active > 0 { return L("Optimizing… \(totals.active) files remaining") }
+        var pieces: [String] = []
+        if model.hasFilter { pieces.append("\(model.visibleCount) / \(model.entries.count)") }
+        if totals.failed + totals.warnings > 0 { pieces.append("\(L("Failed")) \(totals.failed + totals.warnings)") }
+        if totals.cancelled > 0 { pieces.append("\(L("Cancelled")) \(totals.cancelled)") }
+        if totals.copied > 0 { pieces.append("\(L("Copies")) \(totals.copied) (+\(Formatting.bytes(totals.added)))") }
+        if totals.saved > 0 { pieces.append(L("Saved \(Formatting.bytes(totals.saved))")) }
+        if totals.unchanged > 0 { pieces.append(L("Already optimized (\(totals.unchanged) files)")) }
+        let skipped = totals.skipped + (model.hasFilter ? 0 : model.ignored)
+        if skipped > 0 { pieces.append("\(L("Skipped")) \(skipped)") }
+        if totals.reverted > 0 { pieces.append("\(L("Reverted to original")) \(totals.reverted)") }
+        return pieces.isEmpty ? L("Ready") : pieces.joined(separator: " · ")
     }
 }

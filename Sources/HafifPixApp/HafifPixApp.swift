@@ -41,8 +41,28 @@ struct HafifPixApp: App {
                     model.again()
                 }
                 .keyboardShortcut("r")
-                .disabled(model.entries.isEmpty || model.isBusy)
+                .disabled(model.visibleCount == 0 || model.isBusy)
 
+                Button(L("Review Before Saving…")) {
+                    model.openReview()
+                }
+                .disabled(model.isBusy)
+                .keyboardShortcut("o", modifiers: [.command, .shift])
+                Button(L("Paste Images")) { model.pasteImages() }
+                    .keyboardShortcut("v", modifiers: [.command, .shift])
+                Button(model.watchedFolder == nil ? L("Watch Folder…") : L("Stop Watching")) {
+                    if model.watchedFolder == nil { model.chooseFolder(watch: true) }
+                    else { model.watcher = nil; model.watchedFolder = nil }
+                }
+                Button(L("Export Results…")) { model.exportResults() }
+                    .keyboardShortcut("e", modifiers: [.command, .shift])
+                    .disabled(model.isBusy || model.visibleCount == 0)
+                Button(model.paused ? L("Resume Queue") : L("Pause Queue")) { model.togglePause() }
+                    .keyboardShortcut("p", modifiers: [.command, .shift])
+                    .disabled(!model.paused && model.totals.active == 0)
+                Button(L("Cancel")) { model.cancel() }
+                    .keyboardShortcut(".", modifiers: .command)
+                    .disabled(!model.isBusy)
                 Button(L("Clear List")) {
                     model.clear()
                 }
@@ -98,13 +118,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         true
     }
 
-    nonisolated func applicationWillTerminate(_ notification: Notification) {
-        MainActor.assumeIsolated {
-            // Best-effort temp cleanup; the revert cache lives under /tmp anyway.
-            if let model {
-                Task { await model.shutdown() }
-            }
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let model else { return .terminateNow }
+        Task {
+            await model.shutdown()
+            sender.reply(toApplicationShouldTerminate: true)
         }
+        return .terminateLater
     }
 
     /// Finder Services entry: "Optimize with HafifPix".
@@ -120,6 +140,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 extension AppModel {
+    func openReview() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = ImageFormat.allCases.filter { $0 != .svg }.map(\.utType)
+        panel.begin { [weak self] response in
+            if response == .OK, let url = panel.url { self?.review(url) }
+        }
+    }
+
+
     /// Non-blocking file picker; a modal runModal() would freeze the main
     /// thread (and the two former call sites had drifted configurations).
     func openFromMenu() {
@@ -127,7 +156,7 @@ extension AppModel {
         panel.canChooseFiles = true
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
-        panel.allowedContentTypes = [.png, .jpeg, .gif, .svg, .webP, .folder]
+        panel.allowedContentTypes = ImageFormat.allCases.map(\.utType) + [.folder]
         panel.message = L("Choose images or folders to optimize")
         panel.begin { [weak self] response in
             guard response == .OK else { return }

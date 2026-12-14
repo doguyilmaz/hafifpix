@@ -1,75 +1,44 @@
 # Releasing HafifPix
 
-## Automated releases (preferred)
+## GitHub Actions
 
-Push a version tag and CI does everything: build, test, sign, notarize,
-staple, appcast and GitHub release.
+1. Add a `## MAJOR.MINOR.PATCH` section to CHANGELOG.md and run `make app`.
+   Run `HAFIFPIX_TOOLS_DIR="$PWD/dist/HafifPix.app/Contents/Resources/bin" swift test -c release`.
+2. Run `gh workflow run preflight.yml` and check the result. The release uses
+   `MACOS_CERT_P12` (base64), `MACOS_CERT_PASSWORD`, `MACOS_SIGN_IDENTITY`,
+   `APPLE_ID`, `APPLE_TEAM_ID`, `NOTARY_PASSWORD`, and `SPARKLE_PRIVATE_KEY`.
+   Configure these as Actions secrets. Keep the Sparkle signing key backed
+   up securely so existing installations can verify updates.
+3. Tag the reviewed commit with `git tag "v$VERSION" "$COMMIT"` and push only
+   that tag with `git push origin "refs/tags/v$VERSION"`.
+4. The release workflow sets the marketing version from the tag and the
+   integer build number from the workflow run. It tests the signed package,
+   notarizes and staples the disk image, verifies the signed Sparkle feed,
+   and publishes both assets. Check the release notes and download links.
 
-```sh
-git tag v1.0.1 && git push --tags
-```
+## Homebrew
 
-The tag is the single source of truth. `.github/workflows/release.yml` stamps
-`Info.plist` from it. Required repository secrets (Settings, Secrets, Actions):
+Set `HOMEBREW_TAP_GITHUB_TOKEN` with contents write access to the tap for
+automatic updates. If that step is skipped, use an authorized GitHub CLI
+session to run `make tap V="$VERSION"`. The cask checksum must match the
+published, stapled DMG.
 
-| Secret | Content | How to produce |
-|--------|---------|----------------|
-| `MACOS_CERT_P12` | base64 of the Developer ID .p12 | `base64 -i cert.p12 \| gh secret set MACOS_CERT_P12` |
-| `MACOS_CERT_PASSWORD` | the .p12's password | `gh secret set MACOS_CERT_PASSWORD` |
-| `APPLE_ID` | developer Apple ID email | `gh secret set APPLE_ID` |
-| `NOTARY_PASSWORD` | app-specific password | `gh secret set NOTARY_PASSWORD` |
-| `SPARKLE_PRIVATE_KEY` | Sparkle EdDSA private key | `generate_keys -x k && gh secret set SPARKLE_PRIVATE_KEY < k && rm k` |
+## Manual fallback
 
-Note: CI-built DMGs may lack the pretty Finder icon layout (Finder scripting
-is limited on runners). The DMG itself is unaffected.
-
-## Manual releases (fallback)
-
-## One-time setup (already done on this machine)
-
-- Sparkle EdDSA keys generated (`generate_keys`). The **private key lives in the
-  login Keychain** ("Private key for signing Sparkle updates"). Back it up
-  (`generate_keys -x key.priv`) and keep it safe; losing it strands existing users
-  on their current version. The public key is embedded in `Resources/Info.plist`
-  (`SUPublicEDKey`).
-- `SUFeedURL` points to
-  `https://github.com/doguyilmaz/hafifpix/releases/latest/download/appcast.xml`.
-  Change it if you host elsewhere (e.g. doguyilmaz.com).
-
-## Gatekeeper signing
-
-Certificate created 2026-07-11: `Developer ID Application: Dogu Kaan Yilmaz (5MYT4VYJFC)`
-(the .p12 backup and password live in the password manager). Build releases with:
+Set the marketing version in Resources/Info.plist and choose an integer
+build number higher than the last published build. Configure a Developer ID
+Application signing identity and a notarytool keychain profile locally.
 
 ```sh
-SIGN_IDENTITY="Developer ID Application: Dogu Kaan Yilmaz (5MYT4VYJFC)" make dmg
-xcrun notarytool submit dist/HafifPix-*.dmg --keychain-profile hafifpix --wait
-xcrun stapler staple dist/HafifPix-*.dmg
+SIGN_IDENTITY="$MACOS_SIGN_IDENTITY" make dmg
+image="dist/HafifPix-$VERSION.dmg"
+xcrun notarytool submit "$image" --keychain-profile "$NOTARY_PROFILE" --wait
+xcrun stapler staple "$image"
+xcrun stapler validate "$image"
+make appcast
 ```
 
-(One-time: `xcrun notarytool store-credentials hafifpix --apple-id you@example.com --team-id 5MYT4VYJFC`
-with an app-specific password from account.apple.com.)
-
-Without this, downloaders must right-click then Open (and on macOS 15+ approve in
-System Settings, Privacy & Security). Fine for friends but not for the public.
-
-## Each manual release
-
-1. Bump `CFBundleShortVersionString` **and** `CFBundleVersion` in `Resources/Info.plist`
-   (Sparkle compares `CFBundleVersion`).
-2. `make dmg` (with `SIGN_IDENTITY=...` for public releases) produces `dist/HafifPix-X.Y.Z.dmg`
-3. Notarize and staple (see above).
-4. `make appcast` signs the DMG with the Sparkle key and writes
-   `dist/release/appcast.xml`.
-5. Create a GitHub release; upload **both** the DMG and `appcast.xml` as assets.
-   The feed URL always resolves to the latest release's appcast.
-
-## Licensing note for public distribution
-
-The app bundles GPL-licensed engines (pngquant is GPLv3-or-commercial, gifsicle
-and jpegoptim are GPL). Distributing the bundle publicly means the distribution
-must comply with the GPL. The original ImageOptim ships as GPL for exactly this
-reason. Practically: keep the repo public under GPL, or acquire a commercial
-pngquant license and swap the GPL engines. This also effectively rules out the
-Mac App Store (GPL conflicts with App Store terms and the required App Sandbox
-breaks in-place batch optimization and the bundled CLI).
+Publish the stapled image and the signed appcast.xml from dist/release
+together under the matching version tag. Changes to either file invalidate
+its signature. Keep the matching source and third-party license notices
+available with each public release.

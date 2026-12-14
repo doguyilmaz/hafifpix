@@ -51,8 +51,8 @@ struct SVGMinifierTests {
         let text = String(decoding: output, as: UTF8.self)
 
         #expect(!text.contains("<!--"))
-        #expect(!text.contains("metadata"))
-        #expect(!text.contains("<title>"))
+        #expect(text.contains("metadata"))
+        #expect(text.contains("<title>My drawing</title>"))
         #expect(!text.contains("inkscape"))
         #expect(text.contains("<rect"))
         #expect(text.contains("fill=\"red\""))
@@ -158,8 +158,9 @@ struct ConvertNamingTests {
         try Data().write(to: source)
         try Data().write(to: dir.appendingPathComponent("pic.webp"))
 
-        let sibling = ConvertPipeline.nonClobberingSibling(of: source, ext: "webp")
-        #expect(sibling.lastPathComponent == "pic-1.webp")
+        try Data().write(to: dir.appendingPathComponent("pic-hafif.webp"))
+        let sibling = try FileReplacer.publish(source, for: source, ext: "webp", version: FileVersion(source))
+        #expect(sibling.lastPathComponent == "pic-hafif-2.webp")
     }
 }
 

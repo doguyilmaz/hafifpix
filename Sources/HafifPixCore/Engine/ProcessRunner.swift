@@ -2,7 +2,6 @@ import Foundation
 
 public struct ProcessResult: Sendable {
     public let exitCode: Int32
-    public let stdout: Data
     public let stderr: Data
 
     public var stderrText: String { String(decoding: stderr, as: UTF8.self) }
@@ -29,17 +28,18 @@ public enum ProcessError: Error, LocalizedError {
 private final class ProcessBox: @unchecked Sendable {
     let process = Process()
     func terminate() {
-        if process.isRunning { process.terminate() }
+        guard process.isRunning else { return }
+        process.terminate()
+        DispatchQueue.global().asyncAfter(deadline: .now() + 2) { [self] in
+            if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+        }
     }
 }
 
-/// Accumulates pipe output and fires exactly once when both streams hit EOF
-/// and the process has exited.
+/// Drain stderr even after reaching the diagnostic limit so writers never block.
 private final class OutputCollector: @unchecked Sendable {
     private let lock = NSLock()
-    private var stdout = Data()
     private var stderr = Data()
-    private var stdoutDone = false
     private var stderrDone = false
     private var exitCode: Int32?
     private var completion: ((ProcessResult) -> Void)?
@@ -49,20 +49,22 @@ private final class OutputCollector: @unchecked Sendable {
         fireIfReady()
     }
 
-    func appendStdout(_ d: Data) { lock.lock(); stdout.append(d); lock.unlock() }
-    func appendStderr(_ d: Data) { lock.lock(); stderr.append(d); lock.unlock() }
-    func finishStdout() { lock.lock(); stdoutDone = true; lock.unlock(); fireIfReady() }
+    func appendStderr(_ data: Data) {
+        lock.lock()
+        defer { lock.unlock() }
+        stderr.append(data.prefix(16_384 - stderr.count))
+    }
     func finishStderr() { lock.lock(); stderrDone = true; lock.unlock(); fireIfReady() }
     func exited(_ code: Int32) { lock.lock(); exitCode = code; lock.unlock(); fireIfReady() }
 
     private func fireIfReady() {
         lock.lock()
-        guard stdoutDone, stderrDone, let code = exitCode, let handler = completion else {
+        guard stderrDone, let code = exitCode, let handler = completion else {
             lock.unlock()
             return
         }
         completion = nil
-        let result = ProcessResult(exitCode: code, stdout: stdout, stderr: stderr)
+        let result = ProcessResult(exitCode: code, stderr: stderr)
         lock.unlock()
         handler(result)
     }
@@ -97,6 +99,7 @@ public enum ProcessRunner {
                 box.terminate()
                 throw ProcessError.timeout(tool: toolName)
             }
+            try Task.checkCancellation()
             return result
         }
     }
@@ -111,24 +114,14 @@ public enum ProcessRunner {
         process.executableURL = executable
         process.arguments = arguments
 
-        let outPipe = Pipe()
         let errPipe = Pipe()
-        process.standardOutput = outPipe
+        process.standardOutput = FileHandle.nullDevice
         process.standardError = errPipe
 
         let inPipe: Pipe? = stdin != nil ? Pipe() : nil
         process.standardInput = inPipe ?? Pipe() // empty stdin, immediately closed below
 
         let collector = OutputCollector()
-        outPipe.fileHandleForReading.readabilityHandler = { handle in
-            let data = handle.availableData
-            if data.isEmpty {
-                handle.readabilityHandler = nil
-                collector.finishStdout()
-            } else {
-                collector.appendStdout(data)
-            }
-        }
         errPipe.fileHandleForReading.readabilityHandler = { handle in
             let data = handle.availableData
             if data.isEmpty {
@@ -143,9 +136,10 @@ public enum ProcessRunner {
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 do {
+                    try Task.checkCancellation()
                     try process.run()
+                    if Task.isCancelled { box.terminate() }
                 } catch {
-                    outPipe.fileHandleForReading.readabilityHandler = nil
                     errPipe.fileHandleForReading.readabilityHandler = nil
                     continuation.resume(throwing: error)
                     return

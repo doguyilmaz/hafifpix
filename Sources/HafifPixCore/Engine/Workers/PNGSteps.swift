@@ -56,9 +56,9 @@ public struct OxipngStep: OptimizationStep {
 
         var args: [String]
         switch context.settings.level {
-        case .fast: args = ["-o", "2"]
-        case .normal: args = ["-o", "4"]
-        case .extra: args = ["-o", "6"]
+        case .fast: args = ["-o", "1"]
+        case .normal: args = ["-o", "2"]
+        case .extra: args = ["-o", "4"]
         case .insane: args = ["-o", "6"]
         }
         if context.settings.level == .insane, context.settings.isEnabled(.zopfli) {
@@ -67,6 +67,8 @@ public struct OxipngStep: OptimizationStep {
         if context.settings.stripPNGMetadata {
             args.append(contentsOf: ["--strip", "safe"])
         }
+        let threads = max(1, ProcessInfo.processInfo.activeProcessorCount / context.settings.effectiveConcurrency)
+        args += ["--threads", String(threads)]
         args.append(contentsOf: ["--quiet", "--force", "--out", output.path, input.path])
 
         let result = try await ProcessRunner.run(tool, arguments: args)

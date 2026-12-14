@@ -7,14 +7,17 @@ on:
 
 jobs:
   test:
-    # macos-26 image: builds link against the macOS 26 SDK so the app gets
-    # the current system appearance (Liquid Glass) instead of compatibility mode.
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, xcode-27, macos-15]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - name: Compile localizations
-        run: make strings
-      - name: Build
-        run: swift build
-      - name: Test
-        run: swift test
+      - name: Select Xcode 26 on macOS 15
+        if: matrix.os == 'macos-15'
+        run: echo 'DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer' >> "$GITHUB_ENV"
+      - name: Build and exercise packaged engines
+        run: make app
+      - name: Test with packaged engines
+        run: HAFIFPIX_TOOLS_DIR="$PWD/dist/HafifPix.app/Contents/Resources/bin" swift test -c release

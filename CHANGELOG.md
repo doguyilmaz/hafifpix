@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.0.0
+
+### Upgrading from 1.x
+
+- New installations save lossless copies by default. Check your output mode after upgrading. Existing backup preferences can keep overwrite mode enabled.
+- The CLI now saves a separate copy and uses independent settings by default. Scripts that replace originals must pass `--overwrite`. Use `--backup sidecar` or `--backup trash` with that option to keep a backup.
+- Use `--lossy` or a quality option for lossy compression. Set `--jobs 0` for automatic concurrency or choose 1 to 32 workers.
+- Requires macOS 15 or later on Apple silicon.
+
+### Changes
+
+- Review a zoomable comparison before saving, reuse profiles, and choose an output folder with optional subfolder preservation.
+- Pause or resume a batch, find files, filter failures, and export filtered results to CSV.
+- Watch a folder for new images, paste images, or optimize a file from Shortcuts.
+- Set size and savings targets, convert to JPEG or PNG, and use `--dry-run` or `--json` in scripts.
+- Protect originals when a file changes during processing or a JPEG contains an HDR gain map detected by ImageIO.
+- Verify the signed update feed against the application identifier and reject installer packages.
+- Use Liquid Glass controls on macOS 26 and later. Automatic update checks default to every two hours and can be turned off.
+
 ## 1.3.1
 
 - New app icon rebuilt with Icon Composer for a crisp Liquid Glass look
