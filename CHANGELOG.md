@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.1
+
+- Keep the comparison divider in view while zooming and panning. Open comparisons and error details directly from the results list.
+- Fit all five columns in narrow windows and improve contrast for selected rows.
+- Clear an empty search or search all files without losing the query when the error filter is on.
+- Align the profile and output controls, size Settings to each tab, and keep keyboard focus off controls until navigation begins.
+- Warn when overwriting without a backup and prevent file dialogs from stacking.
+- Apply queue pauses before newly scanned images can start.
+
 ## 2.0.0
 
 ### Upgrading from 1.x
