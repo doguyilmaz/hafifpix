@@ -6,7 +6,7 @@ on:
 permissions: {}
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     permissions: { contents: read }
     steps:
       - name: Refuse anything but a tag
@@ -20,8 +20,20 @@ jobs:
         env: { TAG: "${{ github.ref_name }}" }
         run: |
           set -euo pipefail
-          export VERSION="${TAG#v}"
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Expected a release tag like v1.2.3."
+            exit 1
+          fi
+          xcodebuild -version
+          sdk=$(xcrun --sdk macosx --show-sdk-version)
+          if (( ${sdk%%.*} < 26 )); then
+            echo "::error::HafifPix requires the macOS 26 SDK or later. Found $sdk."
+            exit 1
+          fi
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${TAG#v}" Resources/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $((100000 + GITHUB_RUN_NUMBER))" Resources/Info.plist
           make app
+          HAFIFPIX_TOOLS_DIR="$PWD/dist/HafifPix.app/Contents/Resources/bin" swift test --build-system native -c release
       - name: Pack the app
         env: { TAG: "${{ github.ref_name }}" }
         run: |

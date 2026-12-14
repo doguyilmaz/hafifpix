@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.1
+## 2.0.2
 
 - Keep the comparison divider in view while zooming and panning. Open comparisons and error details directly from the results list.
 - Fit all five columns in narrow windows and improve contrast for selected rows.
