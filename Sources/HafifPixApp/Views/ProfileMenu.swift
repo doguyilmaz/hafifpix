@@ -52,10 +52,17 @@ struct ProfileMenu: View {
                 Text(L("Save Profile")).font(.headline)
                 TextField(L("Profile name"), text: $name)
                     .onChange(of: name) { if name.count > 64 { name = String(name.prefix(64)) } }
-                Text(duplicate ? L("A profile with this name already exists.") :
-                        L("Profiles always save copies and keep your current destination."))
-                    .font(.callout).foregroundStyle(duplicate ? Color.orange : .secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                ZStack(alignment: .topLeading) {
+                    Text(L("Profiles always save copies and keep your current destination."))
+                        .foregroundStyle(.secondary)
+                        .opacity(duplicate ? 0 : 1)
+                        .accessibilityHidden(duplicate)
+                    if duplicate {
+                        Text(L("A profile with this name already exists.")).modifier(ResultTint(color: .orange))
+                    }
+                }
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Spacer()
                     Button(L("Cancel")) { saving = false }.keyboardShortcut(.cancelAction)

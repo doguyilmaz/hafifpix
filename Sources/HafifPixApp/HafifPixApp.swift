@@ -149,18 +149,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
+extension NSSavePanel {
+    func present(_ completion: @escaping (NSApplication.ModalResponse) -> Void) {
+        guard let parent = NSApp.keyWindow ?? NSApp.mainWindow else {
+            begin(completionHandler: completion)
+            return
+        }
+        guard parent.sheetParent == nil, parent.attachedSheet == nil else { return }
+        beginSheetModal(for: parent, completionHandler: completion)
+    }
+}
+
 extension AppModel {
     func openReview() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = ImageFormat.allCases.filter { $0 != .svg }.map(\.utType)
-        panel.begin { [weak self] response in
+        panel.present { [weak self] response in
             if response == .OK, let url = panel.url { self?.review(url) }
         }
     }
 
 
-    /// Non-blocking file picker; a modal runModal() would freeze the main
-    /// thread (and the two former call sites had drifted configurations).
     func openFromMenu() {
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
@@ -168,7 +177,7 @@ extension AppModel {
         panel.allowsMultipleSelection = true
         panel.allowedContentTypes = ImageFormat.allCases.map(\.utType) + [.folder]
         panel.message = L("Choose images or folders to optimize")
-        panel.begin { [weak self] response in
+        panel.present { [weak self] response in
             guard response == .OK else { return }
             self?.add(urls: panel.urls)
         }

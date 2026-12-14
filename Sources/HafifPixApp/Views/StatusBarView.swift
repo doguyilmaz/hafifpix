@@ -84,17 +84,17 @@ struct StatusBarView: View {
                 .buttonStyle(.plain)
                 .help(L("Reveal in Finder"))
                 .frame(maxWidth: 380, alignment: .trailing)
+                .layoutPriority(-1)
 
                 // Rightmost and never cleared, so it doesn't shift or flicker.
                 if let dimensions = dimensionsCache[cacheKey] {
                     Text(dimensions)
                         .font(.callout)
                         .monospacedDigit()
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .fixedSize()
                 }
             }
-            .layoutPriority(1)
             .task(id: cacheKey) {
                 guard dimensionsCache[cacheKey] == nil else { return }
                 let url = entry.resultURL

@@ -33,6 +33,7 @@ struct ContentView: View {
         }
         .onChange(of: model.searchText) { selection.removeAll() }
         .onChange(of: model.failuresOnly) { selection.removeAll() }
+        .onChange(of: model.failuresOnly) { selection.removeAll() }
         .dropDestination(for: URL.self) { urls, _ in
             model.add(urls: urls)
             return true
@@ -141,12 +142,7 @@ struct ContentView: View {
                 .help(L("Open settings (⌘,)"))
             }
         }
-        .background {
-            InitialWindowFocus()
-                .frame(width: 0, height: 0)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
+        .neutralInitialFocus()
         .navigationTitle("HafifPix")
     }
 
@@ -154,8 +150,10 @@ struct ContentView: View {
         let settings = model.settings
         let converting = settings.convertTarget != .none
         let removing = converting && settings.convertRemovesOriginal
-        let risky = removing || (!settings.makesCopy && settings.backupMode == .none && settings.lossyEnabled)
+        let unprotected = !settings.makesCopy && settings.backupMode == .none
+        let risky = removing || unprotected
         let compact = removing ? OptimizationSettings.BackupMode.trash.displayName
+            : unprotected ? L("No backup")
             : converting ? settings.convertTarget.displayName
             : settings.compressionTitle
         return HStack(spacing: 4) {
@@ -163,7 +161,7 @@ struct ContentView: View {
             ViewThatFits(in: .horizontal) {
                 Text(settings.summary(includeOutput: !settings.makesCopy || converting)).fixedSize()
                 Text(compact).fixedSize()
-                if !converting && !settings.lossyEnabled {
+                if !converting && !unprotected && !settings.lossyEnabled {
                     Text(L("Lossless"))
                 }
             }
@@ -178,6 +176,17 @@ struct ContentView: View {
 
     private func openPanel() {
         model.openFromMenu()
+    }
+}
+
+extension View {
+    func neutralInitialFocus() -> some View {
+        self.background {
+            InitialWindowFocus()
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 }
 

@@ -23,7 +23,7 @@ struct FileTableView: View {
             TableColumn(L("State"), value: \.statusRank) { entry in
                 StatusIndicator(status: entry.warning == nil ? entry.status : .failed(entry.statusText))
                     .accessibilityLabel(entry.statusText)
-                    .frame(maxWidth: .infinity, alignment: .center)
+                    .frame(maxWidth: .infinity, minHeight: 22, alignment: .center)
             }
             .width(53)
             .customizationID("state")
@@ -40,6 +40,7 @@ struct FileTableView: View {
                         .truncationMode(.middle)
                     Text(entry.resultURL == entry.url ? entry.format.displayName : entry.resultURL.pathExtension.uppercased())
                         .font(.caption2.weight(.semibold))
+                        .fixedSize()
                         .padding(.horizontal, 5)
                         .padding(.vertical, 1.5)
                         .background(.quaternary, in: Capsule())
@@ -47,32 +48,38 @@ struct FileTableView: View {
                 }
                 .help(entry.url.path)
             }
-            .width(min: 150, ideal: 223)
+            .width(min: 150, ideal: 164)
             .customizationID("name")
 
             TableColumn(L("Size"), value: \.originalBytes) { entry in
                 if entry.currentBytes != entry.originalBytes {
-                    Text("\(Formatting.bytes(entry.originalBytes)) → \(Formatting.bytes(entry.currentBytes))")
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                    let original = Formatting.bytes(entry.originalBytes)
+                    let current = Formatting.bytes(entry.currentBytes)
+                    ViewThatFits(in: .horizontal) {
+                        if original != current { Text("\(original) → \(current)").fixedSize() }
+                        Text(current)
+                    }
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .help("\(entry.originalBytes.formatted()) B → \(entry.currentBytes.formatted()) B")
                 } else {
                     Text(Formatting.bytes(entry.originalBytes))
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                 }
             }
-            .width(min: 100, ideal: 140)
+            .width(min: 100, ideal: 115)
             .customizationID("size")
 
             TableColumn(L("Savings"), value: \.savingsFraction) { entry in
                 if entry.savedBytes > 0 {
-                    Text(Formatting.savings(original: entry.originalBytes, new: entry.currentBytes))
+                    Text(entry.savingsFraction, format: .percent.precision(.fractionLength(1)))
                         .monospacedDigit()
                         .fontWeight(.medium)
-                        .foregroundStyle(.green)
+                        .modifier(ResultTint(color: .green))
                 } else if entry.currentBytes > entry.originalBytes {
                     Text("+\(Formatting.bytes(entry.currentBytes - entry.originalBytes))")
-                        .foregroundStyle(.orange)
+                        .modifier(ResultTint(color: .orange))
                 } else {
                     Text("—")
                         .foregroundStyle(.tertiary)
@@ -82,19 +89,44 @@ struct FileTableView: View {
             .customizationID("savings")
 
             TableColumn(L("Details"), value: \.statusText) { entry in
-                Text(entry.statusText)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .foregroundStyle(entry.warning == nil ? statusColor(entry.status) : .orange)
-                    .help(entry.statusText)
+                HStack(spacing: 4) {
+                    Text(entry.statusText)
+                        .lineLimit(1)
+                        .truncationMode(entry.hasError ? .tail : .middle)
+                        .modifier(ResultTint(color: entry.warning == nil ? statusColor(entry.status) : .orange))
+                        .help(entry.statusText)
+                    if entry.hasError || entry.canCompare {
+                        Spacer(minLength: 0)
+                        Button {
+                            if entry.hasError { model.message = entry.statusText }
+                            else { model.compare(entry) }
+                        } label: {
+                            Label(entry.hasError ? L("Show Details") : L("Compare"),
+                                  systemImage: entry.hasError ? "info.circle" : "rectangle.split.2x1")
+                                .labelStyle(.iconOnly)
+                                .frame(width: 20, height: 22)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(entry.hasError ? L("Show Details") : L("Compare"))
+                    }
+                }
             }
-            .width(min: 110, ideal: 165)
+            .width(min: 110, ideal: 120)
             .customizationID("status")
         }
+        .alternatingRowBackgrounds(displayed.isEmpty ? .disabled : .enabled)
         .overlay {
             if displayed.isEmpty && model.hasFilter {
-                ContentUnavailableView(model.searchText.isEmpty ? L("No failed files") : L("No matching files"),
-                                       systemImage: model.searchText.isEmpty ? "checkmark.circle" : "magnifyingglass")
+                ContentUnavailableView {
+                    Label(model.searchText.isEmpty ? L("No failed files") : L("No matching files"),
+                          systemImage: model.searchText.isEmpty ? "checkmark.circle" : "magnifyingglass")
+                } actions: {
+                    Button(L("Show all files")) {
+                        model.searchText = ""
+                        model.failuresOnly = false
+                    }
+                }
             }
         }
         .contextMenu(forSelectionType: UUID.self) { ids in
@@ -125,6 +157,13 @@ struct FileTableView: View {
     @ViewBuilder
     private func contextMenu(for ids: Set<UUID>) -> some View {
         let selected = model.selected(ids)
+        if !selected.isEmpty {
+            rowActions(ids, selected: selected)
+        }
+    }
+
+    @ViewBuilder
+    private func rowActions(_ ids: Set<UUID>, selected: [AppModel.Entry]) -> some View {
         Button(L("Reveal in Finder")) { reveal(ids: ids) }
         Button(L("Preview")) {
             if let id = ids.first, let entry = model.entry(id) {
@@ -198,6 +237,18 @@ struct FileTableView: View {
     }
 }
 
+struct ResultTint: ViewModifier {
+    @Environment(\.backgroundProminence) private var prominence
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    let color: Color
+
+    func body(content: Content) -> some View {
+        let tint = scheme == .light ? color.mix(with: .black, by: 0.36) : color.mix(with: .white, by: 0.18)
+        content.foregroundStyle(prominence == .increased || contrast == .increased ? Color.primary : tint)
+    }
+}
+
 struct StatusIndicator: View {
     let status: AppModel.Entry.DisplayStatus
 
@@ -211,21 +262,21 @@ struct StatusIndicator: View {
                 .controlSize(.small)
         case .optimized:
             Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(.green)
+                .modifier(ResultTint(color: .green))
         case .converted:
             Image(systemName: "arrow.right.circle.fill")
-                .foregroundStyle(.blue)
+                .modifier(ResultTint(color: .blue))
         case .alreadyOptimal:
             Image(systemName: "checkmark.circle")
                 .foregroundStyle(.secondary)
         case .reverted:
             Image(systemName: "arrow.uturn.backward.circle")
-                .foregroundStyle(.orange)
+                .modifier(ResultTint(color: .orange))
         case .skipped, .cancelled:
             Image(systemName: "minus.circle").foregroundStyle(.secondary)
         case .failed:
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.yellow)
+                .modifier(ResultTint(color: .yellow))
         }
     }
 }

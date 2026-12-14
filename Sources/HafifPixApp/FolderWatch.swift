@@ -126,7 +126,7 @@ extension AppModel {
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.canCreateDirectories = !watch
-        panel.begin { [weak self] result in
+        panel.present { [weak self] result in
             guard result == .OK, let folder = panel.url, let self else { return }
             if watch {
                 self.watcher = FolderWatch(folder: folder) { [weak self] urls in
@@ -156,7 +156,7 @@ extension AppModel {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.png]
         panel.nameFieldStringValue = "Clipboard.png"
-        panel.begin { [weak self] response in
+        panel.present { [weak self] response in
             guard response == .OK, let self, let url = panel.url else { return }
             Task.detached {
                 do {

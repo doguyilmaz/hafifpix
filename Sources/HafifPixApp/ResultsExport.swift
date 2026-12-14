@@ -38,7 +38,7 @@ extension AppModel {
         panel.allowedContentTypes = [.commaSeparatedText]
         panel.nameFieldStringValue = "HafifPix.csv"
         let rows = visibleEntries
-        panel.begin { [weak self] response in
+        panel.present { [weak self] response in
             guard response == .OK, let url = panel.url else { return }
             Task {
                 do {

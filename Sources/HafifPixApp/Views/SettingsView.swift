@@ -2,21 +2,42 @@ import SwiftUI
 import HafifPixCore
 
 struct SettingsView: View {
+    enum Pane: Hashable {
+        case general, quality, speed, files, engines
+
+        var height: CGFloat {
+            switch self {
+            case .general: 360
+            case .quality: 500
+            case .speed: 260
+            case .files: 540
+            case .engines: 440
+            }
+        }
+    }
+
+    @State private var pane = Pane.general
+
     var body: some View {
-        TabView {
+        TabView(selection: $pane) {
             GeneralSettingsView()
+                .tag(Pane.general)
                 .tabItem { Label(L("General"), systemImage: "gearshape") }
             QualitySettingsView()
+                .tag(Pane.quality)
                 .tabItem { Label(L("Quality"), systemImage: "dial.medium") }
             SpeedSettingsView()
+                .tag(Pane.speed)
                 .tabItem { Label(L("Speed"), systemImage: "speedometer") }
             FilesSettingsView()
+                .tag(Pane.files)
                 .tabItem { Label(L("Files"), systemImage: "doc") }
             ToolsSettingsView()
+                .tag(Pane.engines)
                 .tabItem { Label(L("Engines"), systemImage: "wrench.and.screwdriver") }
         }
-        .frame(width: 560)
-        .frame(height: 540)
+        .frame(width: 560, height: pane.height)
+        .neutralInitialFocus()
     }
 }
 
@@ -42,7 +63,8 @@ private struct GeneralSettingsView: View {
               let code = (domain["AppleLanguages"] as? [String])?.first else { return nil }
         // The macOS per-app language setting writes region-suffixed codes.
         if code.hasPrefix("zh") { return "zh-Hans" }
-        return String(code.prefix(while: { $0 != "-" }))
+        let language = String(code.prefix(while: { $0 != "-" }))
+        return languages.contains { $0.code == language } ? language : nil
     }
 
     private static let checkIntervals: [(seconds: TimeInterval, label: String)] = [
@@ -56,7 +78,6 @@ private struct GeneralSettingsView: View {
     @State private var language: String? = languageOverride()
 
     var body: some View {
-        @Bindable var model = model
         @Bindable var updater = updater
         Form {
             Section(L("Language")) {
@@ -76,10 +97,10 @@ private struct GeneralSettingsView: View {
                         }
                     }
                     Spacer()
-                    // Same row, right side; reserved slot so it never reflows.
-                    Button(L("Relaunch Now")) { relaunch() }
-                        .opacity(language != Self.launchLanguage ? 1 : 0)
-                        .disabled(language == Self.launchLanguage)
+                    if language != Self.launchLanguage {
+                        Button(L("Relaunch Now")) { relaunch() }
+                            .disabled(model.isBusy)
+                    }
                 }
             }
 
@@ -162,10 +183,10 @@ private struct QualitySettingsView: View {
         @Bindable var model = model
         Form {
             Section {
-                Toggle(L("Enable lossy minification"), isOn: $model.settings.lossyEnabled)
-                Text(L("Makes files much smaller, but may subtly change how images look."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Toggle(isOn: $model.settings.lossyEnabled) {
+                    Text(L("Enable lossy minification"))
+                    Text(L("Makes files much smaller, but may subtly change how images look."))
+                }
             }
 
             Section(L("Quality targets")) {
@@ -176,10 +197,13 @@ private struct QualitySettingsView: View {
             }
             .disabled(!model.settings.lossyEnabled)
 
-            Section(L("Metadata")) {
+            Section {
                 Toggle(L("Strip PNG metadata"), isOn: $model.settings.stripPNGMetadata)
                 Toggle(L("Strip JPEG metadata"), isOn: $model.settings.stripJPEGMetadata)
                 Toggle(L("Strip WebP metadata"), isOn: $model.settings.stripWebPMetadata)
+            } header: {
+                Text(L("Metadata"))
+            } footer: {
                 Text(L("Keep metadata for orientation, copyright and color information."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -206,6 +230,7 @@ private struct QualitySlider: View {
                 in: Double(range.lowerBound)...Double(range.upperBound),
                 step: 1
             )
+            .frame(maxWidth: .infinity)
             .accessibilityLabel(Text(verbatim: label))
             .accessibilityValue(Text(verbatim: "\(value)%"))
             Text(verbatim: "\(value)%")
@@ -230,6 +255,7 @@ private struct SpeedSettingsView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
+                .frame(maxWidth: .infinity)
 
                 Text(levelDescription)
                     .font(.caption)
@@ -268,14 +294,16 @@ private struct FilesSettingsView: View {
     var body: some View {
         @Bindable var model = model
         Form {
-            Section(L("Writing files")) {
+            Section {
                 Toggle(L("Preserve file permissions and attributes"), isOn: $model.settings.preservePermissions)
                 Toggle(L("Preserve file creation and modification dates"), isOn: $model.settings.preserveDates)
                 HStack {
                     Button(L("Output Folder…")) { model.chooseFolder(watch: false) }
+                        .fixedSize()
+                    Spacer(minLength: 8)
                     if let folder = model.settings.outputDirectory {
-                        Text(folder.path).lineLimit(1).truncationMode(.head)
-                        Button(L("Reset")) { model.settings.outputDirectory = nil }
+                        Text(folder.path).lineLimit(1).truncationMode(.head).help(folder.path)
+                        Button(L("Reset")) { model.settings.outputDirectory = nil }.fixedSize()
                     } else {
                         Text(L("Next to original")).foregroundStyle(.secondary)
                     }
@@ -294,8 +322,6 @@ private struct FilesSettingsView: View {
                                 Text("\(model.settings.minimumSavingsPercent)%").monospacedDigit()
                             }
                         }
-                        Text(L("Skip copies that are the same size or larger. Background removal always saves a PNG."))
-                            .font(.caption).foregroundStyle(.secondary)
                     }
                 } else {
                     Picker(L("Originals"), selection: $model.settings.backupMode) {
@@ -304,9 +330,17 @@ private struct FilesSettingsView: View {
                         }
                     }
                 }
-                Text(L("Copies use -hafif. Only overwritten files can be reverted during this session."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            } header: {
+                Text(L("Writing files"))
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    if model.settings.makesCopy && model.settings.onlySmaller {
+                        Text(L("Skip copies that are the same size or larger. Background removal always saves a PNG."))
+                    }
+                    Text(L("Copies use -hafif. Only overwritten files can be reverted during this session."))
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
 
             Section {
@@ -314,25 +348,17 @@ private struct FilesSettingsView: View {
                     get: { model.settings.targetKB != nil },
                     set: { model.settings.targetKB = $0 ? 250 : nil }
                 ))
-                if let kb = model.settings.targetKB {
-                    TextField("KB", value: Binding(get: { kb }, set: { model.settings.targetKB = max(1, min(1_000_000, $0)) }), format: .number)
+                if model.settings.targetKB != nil {
+                    dimension(L("Size"), unit: "KB", range: 1...1_000_000, value: Binding(
+                        get: { model.settings.targetKB ?? 250 },
+                        set: { if model.settings.targetKB != nil { model.settings.targetKB = $0 } }
+                    ))
                 }
             }
             Section(L("Resize")) {
                 Toggle(L("Fit images within a maximum size"), isOn: $model.settings.resizeEnabled)
                 if model.settings.resizeEnabled {
-                    HStack {
-                        Text(L("Longest side"))
-                        TextField(
-                            L("Pixels"),
-                            value: Binding(get: { model.settings.maxDimension }, set: { model.settings.maxDimension = min(100_000, max(16, $0)) }),
-                            format: .number
-                        )
-                        .textFieldStyle(.roundedBorder)
-                        .frame(width: 90)
-                        Text(verbatim: "px")
-                            .foregroundStyle(.secondary)
-                    }
+                    dimension(L("Longest side"), unit: "px", range: 16...100_000, value: $model.settings.maxDimension)
                     Text(L("Larger images are downscaled before compression. Animations are resized too (GIF)."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -349,17 +375,39 @@ private struct FilesSettingsView: View {
                 }
                 if model.settings.convertTarget != .none {
                     if model.settings.convertTarget != .png {
+                        Toggle(isOn: $model.settings.lossyEnabled) {
+                            Text(L("Enable lossy minification"))
+                            if !model.settings.lossyEnabled && model.settings.convertTarget != .webp {
+                                Label(L("Enable lossy compression for JPEG, HEIC or AVIF"), systemImage: "exclamationmark.triangle")
+                                    .foregroundStyle(.orange)
+                            }
+                        }
                         QualitySlider(label: L("Quality"), value: $model.settings.convertQuality, range: 40...100)
                             .disabled(!model.settings.lossyEnabled)
-                    }
-                    if !model.settings.lossyEnabled && [.jpeg, .heic, .avif].contains(model.settings.convertTarget) {
-                        Text(L("Enable lossy compression for JPEG, HEIC or AVIF")).foregroundStyle(.orange)
                     }
                     Toggle(L("Move original to Trash when converted file is smaller"), isOn: $model.settings.convertRemovesOriginal)
                 }
             }
         }
         .formStyle(.grouped)
+    }
+
+    private func dimension(_ label: String, unit: String, range: ClosedRange<Int>, value: Binding<Int>) -> some View {
+        HStack {
+            Text(label)
+            Spacer()
+            TextField(label, value: Binding(
+                get: { value.wrappedValue },
+                set: { value.wrappedValue = min(range.upperBound, max(range.lowerBound, $0)) }
+            ), format: .number.grouping(.never))
+            .labelsHidden()
+            .textFieldStyle(.roundedBorder)
+            .multilineTextAlignment(.trailing)
+            .monospacedDigit()
+            .frame(width: 90)
+            .accessibilityValue(Text(verbatim: "\(value.wrappedValue) " + (unit == "px" ? L("Pixels") : unit)))
+            Text(verbatim: unit).foregroundStyle(.secondary).frame(width: 22, alignment: .leading)
+        }
     }
 }
 
@@ -374,9 +422,10 @@ private struct ToolsSettingsView: View {
                     let external = ExternalTool(rawValue: tool == .jpegli ? "cjpegli" : tool.rawValue)
                     let missing = external.map { ToolRegistry.url(for: $0) == nil } ?? false
                     let inactive = tool == .zopfli && (model.settings.level != .insane || !model.settings.isEnabled(.oxipng))
-                    Toggle(isOn: toolBinding(tool, model: model)) {
+                    Toggle(isOn: toolBinding(tool, available: !missing && !inactive)) {
                         HStack {
                             Text(tool.displayName)
+                            Spacer()
                             if missing { Text(L("Unavailable")).foregroundStyle(.orange) }
                             else if inactive { Text(L("Inactive")).foregroundStyle(.secondary) }
                             else if let external, let version = ToolRegistry.versions[external.rawValue] {
@@ -396,9 +445,9 @@ private struct ToolsSettingsView: View {
         .formStyle(.grouped)
     }
 
-    private func toolBinding(_ tool: OptimizationSettings.ToolID, model: AppModel) -> Binding<Bool> {
+    private func toolBinding(_ tool: OptimizationSettings.ToolID, available: Bool) -> Binding<Bool> {
         Binding(
-            get: { model.settings.isEnabled(tool) && (tool != .jpegli || ToolRegistry.url(for: .cjpegli) != nil) },
+            get: { available && model.settings.isEnabled(tool) },
             set: { enabled in
                 if enabled {
                     model.settings.disabledTools.remove(tool)

@@ -9,6 +9,28 @@ struct Comparison: Identifiable {
     var draft: PreparedCopy?
 }
 
+struct ComparisonViewport {
+    static let size = CGSize(width: 660, height: 380)
+    let image: CGSize
+    let offset: CGPoint
+
+    var visibleWidth: CGFloat { min(image.width, Self.size.width) }
+    var visibleHeight: CGFloat { min(image.height, Self.size.height) }
+    var inset: CGFloat { (Self.size.width - visibleWidth) / 2 }
+
+    func divider(at fraction: CGFloat) -> CGFloat { inset + visibleWidth * fraction }
+
+    func fraction(at x: CGFloat) -> CGFloat {
+        min(1, max(0, (x - inset) / visibleWidth))
+    }
+
+    func maskWidth(at fraction: CGFloat) -> CGFloat {
+        if fraction <= 0 { return 0 }
+        if fraction >= 1 { return image.width }
+        return min(image.width, max(0, offset.x + visibleWidth * fraction))
+    }
+}
+
 struct ComparisonView: View {
     let item: Comparison
     @Environment(\.dismiss) private var dismiss
@@ -54,16 +76,20 @@ struct ComparisonView: View {
                             }
                         }
                     }
-                    .frame(maxWidth: 145).disabled(working)
+                    .frame(maxWidth: 145, alignment: .trailing)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .disabled(working)
                     if rendering != nil { ProgressView().controlSize(.small) }
                 }
                 if let draft, draft.originalBytes > 0 {
                     let delta = Double(draft.outputBytes - draft.originalBytes) / Double(draft.originalBytes)
                     Text(delta, format: .percent.precision(.fractionLength(1)).sign(strategy: .always()))
                         .font(.callout.monospacedDigit())
-                        .foregroundStyle(delta > 0 ? Color.orange : delta < 0 ? .green : .secondary)
+                        .modifier(ResultTint(color: delta > 0 ? .orange : delta < 0 ? .green : .secondary))
+                        .fixedSize()
                 }
                 Text(output.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                    .help(output.lastPathComponent)
             }
             if let before, let after {
                 HStack {
@@ -73,45 +99,51 @@ struct ComparisonView: View {
                     }
                 }
                 .font(.caption).foregroundStyle(.secondary)
-                let fit = min(660 / CGFloat(before.width), 380 / CGFloat(before.height))
+                let size = ComparisonViewport.size
+                let fit = min(size.width / CGFloat(before.width), size.height / CGFloat(before.height))
                 let width = CGFloat(before.width) * fit * scale
                 let height = CGFloat(before.height) * fit * scale
+                let viewport = ComparisonViewport(image: CGSize(width: width, height: height), offset: offset)
                 ScrollView([.horizontal, .vertical]) {
                     ZStack(alignment: .leading) {
                         Image(decorative: after, scale: 1).resizable()
                         Image(decorative: before, scale: 1).resizable()
-                            .mask(alignment: .leading) { Rectangle().frame(width: width * split) }
-                        if split > 0 && split < 1 {
-                            Rectangle().fill(.white).frame(width: 2).shadow(radius: 1)
-                                .overlay {
-                                    Image(systemName: "arrow.left.and.right")
-                                        .padding(6).background(.regularMaterial, in: Circle()).fixedSize()
-                                }
-                                .offset(x: width * split - 1)
-                        }
+                            .mask(alignment: .leading) { Rectangle().frame(width: viewport.maskWidth(at: split)) }
                     }
                     .frame(width: width, height: height)
                     .clipped()
                     .contentShape(Rectangle())
                     .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("viewport"))
                         .onChanged { drag in
-                            let left = max(0, (660 - width) / 2)
-                            let divider = width * split + left - offset.x
+                            let divider = viewport.divider(at: split)
                             if scale > 1 && !movingSplit && (panStart != nil || abs(drag.startLocation.x - divider) > 18) {
                                 let start = panStart ?? offset
                                 panStart = start
-                                scroll.scrollTo(x: max(0, min(width - 660, start.x - drag.translation.width)),
-                                                y: max(0, min(height - 380, start.y - drag.translation.height)))
+                                scroll.scrollTo(x: max(0, min(width - size.width, start.x - drag.translation.width)),
+                                                y: max(0, min(height - size.height, start.y - drag.translation.height)))
                             } else {
                                 movingSplit = true
-                                split = min(1, max(0, (drag.location.x + offset.x - left) / width))
+                                split = viewport.fraction(at: drag.location.x)
                             }
                         }
                         .onEnded { _ in panStart = nil; movingSplit = false })
                     .help(L("Drag to compare"))
-                    .frame(minWidth: 660, minHeight: 380)
+                    .frame(minWidth: size.width, minHeight: size.height)
                 }
-                .frame(width: 660, height: 380)
+                .frame(width: size.width, height: size.height)
+                .overlay(alignment: .leading) {
+                    if split > 0 && split < 1 {
+                        Rectangle().fill(.white).frame(width: 2, height: viewport.visibleHeight).shadow(radius: 1)
+                            .overlay {
+                                Image(systemName: "arrow.left.and.right")
+                                    .padding(6).background(.regularMaterial, in: Circle()).fixedSize()
+                            }
+                            .offset(x: viewport.divider(at: split) - 1)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .clipped()
                 .coordinateSpace(name: "viewport")
                 .scrollPosition($scroll)
                 .onScrollGeometryChange(for: CGPoint.self) { $0.contentOffset } action: { _, value in offset = value }
@@ -124,15 +156,23 @@ struct ComparisonView: View {
                     Button(L("Fit")) { scale = 1; split = 0.5 }
                     Slider(value: $scale, in: 1...4) { Text(L("Zoom")) }.frame(width: 160)
                 }
-            } else if failed {
-                Text(L("Cannot read the original file"))
             } else {
-                ProgressView().frame(width: 660, height: 380)
+                Group {
+                    if failed {
+                        Label(L("Cannot read the original file"), systemImage: "exclamationmark.triangle")
+                    } else {
+                        ProgressView()
+                    }
+                }
+                .frame(width: ComparisonViewport.size.width, height: ComparisonViewport.size.height + 61)
             }
-            if let errorText { Text(errorText).foregroundStyle(.red) }
+            if let errorText {
+                Text(errorText).foregroundStyle(.red).lineLimit(3).help(errorText)
+            }
             if let draft {
                 HStack {
                     Text(draft.original.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                        .help(draft.original.lastPathComponent)
                     Spacer()
                     Button(L("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
                     Button(L("Save a copy")) {
@@ -155,8 +195,9 @@ struct ComparisonView: View {
                 Button(L("OK")) { dismiss() }.keyboardShortcut(.defaultAction)
             }
         }
-        .frame(width: 660)
+        .frame(width: ComparisonViewport.size.width)
         .padding(20)
+        .neutralInitialFocus()
         .onDisappear { rendering?.cancel() }
         .task(id: output) {
             let reuseOriginal = before != nil

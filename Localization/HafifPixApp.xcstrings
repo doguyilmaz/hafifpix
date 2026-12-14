@@ -998,6 +998,14 @@
       "ja" : { "stringUnit" : { "state" : "translated", "value" : "出力先…" } },
       "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "输出文件夹…" } }
     } },
+    "No backup" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Yedek yok" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Kein Backup" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Sans sauvegarde" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Sin copia de seguridad" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "バックアップなし" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无备份" } }
+    } },
     "Overwrite" : { "localizations" : {
       "tr" : { "stringUnit" : { "state" : "translated", "value" : "Üzerine yaz" } },
       "de" : { "stringUnit" : { "state" : "translated", "value" : "Überschreiben" } },
