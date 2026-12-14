@@ -20,7 +20,6 @@ struct ControlBarStyle: ViewModifier {
 
 struct DropZoneView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.appearsActive) private var active
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
@@ -50,7 +49,7 @@ struct DropZoneView: View {
                     .font(.callout).foregroundStyle(.secondary)
             }
 
-            if #available(macOS 26, *), active, !reduceTransparency, contrast == .standard {
+            if #available(macOS 26, *), !reduceTransparency, contrast == .standard {
                 GlassEffectContainer(spacing: 8) {
                     HStack(spacing: 12) {
                         browse.buttonStyle(.glass).fontWeight(.semibold)

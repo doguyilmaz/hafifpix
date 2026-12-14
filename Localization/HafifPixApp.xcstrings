@@ -1198,6 +1198,14 @@
       "ja" : { "stringUnit" : { "state" : "translated", "value" : "カスタム" } },
       "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "自定" } }
     } },
+    "Lossless" : { "localizations" : {
+      "tr" : { "stringUnit" : { "state" : "translated", "value" : "Kayıpsız" } },
+      "de" : { "stringUnit" : { "state" : "translated", "value" : "Verlustfrei" } },
+      "fr" : { "stringUnit" : { "state" : "translated", "value" : "Sans perte" } },
+      "es" : { "stringUnit" : { "state" : "translated", "value" : "Sin pérdida" } },
+      "ja" : { "stringUnit" : { "state" : "translated", "value" : "ロスレス" } },
+      "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无损" } }
+    } },
     "Output" : { "localizations" : {
       "tr" : { "stringUnit" : { "state" : "translated", "value" : "Çıktı" } },
       "de" : { "stringUnit" : { "state" : "translated", "value" : "Ausgabe" } },

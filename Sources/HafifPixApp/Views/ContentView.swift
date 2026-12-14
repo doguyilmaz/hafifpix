@@ -6,6 +6,7 @@ struct ContentView: View {
     @Environment(AppModel.self) private var model
     @State private var selection = Set<UUID>()
     @State private var isDropTargeted = false
+    @FocusState private var searchFocused: Bool
     @State private var quickLookURL: URL?
 
     var body: some View {
@@ -17,6 +18,9 @@ struct ContentView: View {
                 }
             } else {
                 FileTableView(selection: $selection, quickLookURL: $quickLookURL)
+                    .searchable(text: $model.searchText, placement: .toolbar, prompt: Text(L("Find files")))
+                    .searchFocused($searchFocused)
+                    .focusedSceneValue(\.findFiles) { searchFocused = true }
             }
 
             if isDropTargeted && !model.entries.isEmpty {
@@ -27,7 +31,6 @@ struct ContentView: View {
                     .allowsHitTesting(false)
             }
         }
-        .searchable(text: $model.searchText, placement: .toolbar, prompt: Text(L("Find files")))
         .onChange(of: model.searchText) { selection.removeAll() }
         .onChange(of: model.failuresOnly) { selection.removeAll() }
         .dropDestination(for: URL.self) { urls, _ in
@@ -42,10 +45,10 @@ struct ContentView: View {
         .quickLookPreview($quickLookURL)
         .sheet(item: $model.comparison) { ComparisonView(item: $0) }
         .safeAreaInset(edge: .top, spacing: 0) {
-            HStack {
+            HStack(spacing: 10) {
                 ProfileMenu().layoutPriority(1)
                 summary
-                Spacer()
+                Spacer(minLength: 0)
                 if model.settings.makesCopy {
                     Menu {
                         Button(L("Choose Folder…")) { model.chooseFolder(watch: false) }
@@ -61,7 +64,9 @@ struct ContentView: View {
                               systemImage: model.settings.onlySmaller ? "folder.badge.minus" : "folder")
                             .lineLimit(1).truncationMode(.middle)
                     }
-                    .frame(maxWidth: 125).layoutPriority(1)
+                    .frame(maxWidth: 125, alignment: .trailing)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .layoutPriority(1)
                     .help(model.settings.outputDirectory?.path ?? L("Next to original"))
                 }
                 if let folder = model.watchedFolder {
@@ -80,7 +85,7 @@ struct ContentView: View {
                     .disabled(model.settings.outputDirectory != nil)
                 }
             }
-            .padding(.horizontal, 12).padding(.vertical, 7)
+            .padding(.horizontal, 12).padding(.vertical, 9)
             .modifier(ControlBarStyle())
         }
         .frame(minWidth: 640, minHeight: 400)
@@ -99,31 +104,32 @@ struct ContentView: View {
                 }
                 .help(L("Add images or folders (⌘O)"))
 
-                Button {
-                    model.again()
-                } label: {
-                    Label(L("Again"), systemImage: "arrow.clockwise")
-                }
-                .disabled(model.visibleCount == 0 || model.isBusy)
-                .help(L("Re-run optimization with current settings (⌘R)"))
-
-                Button {
-                    selection.removeAll()
-                    model.clear()
-                } label: {
-                    Label(L("Clear"), systemImage: "xmark.circle")
-                }
-                .disabled(model.entries.count == model.totals.active)
-                .help(L("Clear the list (⌘K)"))
-
-                if model.failuresOnly || model.totals.failed + model.totals.warnings > 0 {
-                    Button { model.failuresOnly.toggle() } label: {
-                        Label(model.failuresOnly ? L("Show all files") : L("Show only failures"),
-                              systemImage: model.failuresOnly ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                if !model.entries.isEmpty {
+                    Button {
+                        model.again()
+                    } label: {
+                        Label(L("Again"), systemImage: "arrow.clockwise")
                     }
-                    .help(model.failuresOnly ? L("Show all files") : L("Show only failures"))
-                }
+                    .disabled(model.visibleCount == 0 || model.isBusy)
+                    .help(L("Re-run optimization with current settings (⌘R)"))
 
+                    Button {
+                        selection.removeAll()
+                        model.clear()
+                    } label: {
+                        Label(L("Clear"), systemImage: "xmark.circle")
+                    }
+                    .disabled(model.entries.count == model.totals.active)
+                    .help(L("Clear the list (⌘K)"))
+
+                    if model.failuresOnly || model.totals.failed + model.totals.warnings > 0 {
+                        Button { model.failuresOnly.toggle() } label: {
+                            Label(model.failuresOnly ? L("Show all files") : L("Show only failures"),
+                                  systemImage: model.failuresOnly ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                        }
+                        .help(model.failuresOnly ? L("Show all files") : L("Show only failures"))
+                    }
+                }
             }
             if #available(macOS 26, *) {
                 ToolbarSpacer(.fixed)
@@ -134,6 +140,12 @@ struct ContentView: View {
                 }
                 .help(L("Open settings (⌘,)"))
             }
+        }
+        .background {
+            InitialWindowFocus()
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
         .navigationTitle("HafifPix")
     }
@@ -150,7 +162,10 @@ struct ContentView: View {
             if risky { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
             ViewThatFits(in: .horizontal) {
                 Text(settings.summary(includeOutput: !settings.makesCopy || converting)).fixedSize()
-                Text(compact)
+                Text(compact).fixedSize()
+                if !converting && !settings.lossyEnabled {
+                    Text(L("Lossless"))
+                }
             }
         }
         .font(.callout)
@@ -164,4 +179,20 @@ struct ContentView: View {
     private func openPanel() {
         model.openFromMenu()
     }
+}
+
+/// Start on the window without adding a stop to the keyboard navigation loop.
+private struct InitialWindowFocus: NSViewRepresentable {
+    final class Anchor: NSView {
+        override var acceptsFirstResponder: Bool { true }
+        override var canBecomeKeyView: Bool { false }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            window?.initialFirstResponder = self
+        }
+    }
+
+    func makeNSView(context: Context) -> Anchor { Anchor() }
+    func updateNSView(_ view: Anchor, context: Context) {}
 }

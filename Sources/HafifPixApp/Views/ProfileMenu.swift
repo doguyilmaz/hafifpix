@@ -44,7 +44,8 @@ struct ProfileMenu: View {
         } label: {
             Text(model.activeProfileTitle).lineLimit(1).truncationMode(.middle)
         }
-        .frame(maxWidth: 125)
+        .frame(maxWidth: 125, alignment: .leading)
+        .fixedSize(horizontal: true, vertical: false)
         .help(L("Profile") + " · " + model.activeProfileTitle)
         .sheet(isPresented: $saving) {
             VStack(alignment: .leading, spacing: 12) {

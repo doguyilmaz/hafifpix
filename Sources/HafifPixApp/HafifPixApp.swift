@@ -2,10 +2,15 @@ import SwiftUI
 import UniformTypeIdentifiers
 import HafifPixCore
 
+extension FocusedValues {
+    @Entry var findFiles: (() -> Void)?
+}
+
 @main
 struct HafifPixApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var model = AppModel()
+    @FocusedValue(\.findFiles) private var findFiles
     @State private var updater = UpdaterModel()
 
     init() {
@@ -28,6 +33,11 @@ struct HafifPixApp: App {
                     updater.checkForUpdates()
                 }
                 .disabled(!updater.canCheckForUpdates)
+            }
+            CommandGroup(after: .textEditing) {
+                Button(L("Find files")) { findFiles?() }
+                    .keyboardShortcut("f")
+                    .disabled(findFiles == nil)
             }
             CommandGroup(replacing: .newItem) {
                 Button(L("Open…")) {
