@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.3
+
+- Rotate the signing key used to verify future updates. Install this version to keep receiving automatic updates without delay.
+
 ## 2.0.2
 
 - Keep the comparison divider in view while zooming and panning. Open comparisons and error details directly from the results list.
